@@ -1,5 +1,5 @@
 // Dedicated Worker running the whole OCR pipeline off the main thread: decode
-// -> orientation + tiled/scale-normalized detection -> classification ->
+// -> requested turn, side and light -> tiled/scale-normalized detection -> classification ->
 // line/space layout -> Unicode braille text. A single request/response per upload (unlike
 // liblouis's long-lived easy-api.js worker, which needs its own callId
 // dispatch because liblouis's WASM API is synchronous-call-shaped) -- both
@@ -42,7 +42,8 @@ function configureWasm() {
 }
 
 self.onmessage = async (event) => {
-	const { type, file, detectorUrl, classifierUrl, confThreshold, rotation } = event.data;
+	const { type, file, detectorUrl, classifierUrl, confThreshold, rotation, side, light } =
+		event.data;
 	if (type !== 'run') return;
 
 	try {
@@ -61,6 +62,8 @@ self.onmessage = async (event) => {
 			{ rgb, width, height },
 			{
 				rotation,
+				side,
+				light,
 				confThreshold,
 				onStage: (/** @type {string} */ stage) => self.postMessage({ type: 'progress', stage })
 			}
@@ -69,7 +72,13 @@ self.onmessage = async (event) => {
 		const lines = layoutCellsIntoLines(cells);
 		const unicodeBraille = layoutToUnicodeBraille(lines);
 
-		self.postMessage({ type: 'result', unicodeBraille, rotation: page.rotation });
+		self.postMessage({
+			type: 'result',
+			unicodeBraille,
+			rotation: page.rotation,
+			side: page.side,
+			light: page.light
+		});
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		self.postMessage({ type: 'error', message });

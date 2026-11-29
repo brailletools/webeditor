@@ -88,16 +88,40 @@ describe('runOcr overlapping-call guard', () => {
 });
 
 describe('runOcr rotation', () => {
-	test('asks for automatic orientation unless told otherwise', async () => {
+	test('reads the photo as taken unless told otherwise', async () => {
 		const { runOcr } = await import('./ocrClient.js');
 
 		runOcr(new File(['x'], 'a.png'));
-		expect(createdWorkers[0].postMessage.mock.calls[0][0].rotation).toBe('auto');
+		expect(createdWorkers[0].postMessage.mock.calls[0][0].rotation).toBe(0);
 		createdWorkers[0].dispatchEvent(
 			new MessageEvent('message', { data: { type: 'result', unicodeBraille: '', rotation: 0 } })
 		);
 
 		runOcr(new File(['x'], 'a.png'), { rotation: 270 });
 		expect(createdWorkers[0].postMessage.mock.calls[1][0].rotation).toBe(270);
+	});
+});
+
+describe('runOcr side and light', () => {
+	test('asks for the front, lit from the top, unless told otherwise', async () => {
+		const { runOcr } = await import('./ocrClient.js');
+
+		runOcr(new File(['x'], 'a.png'));
+		const sent = createdWorkers[0].postMessage.mock.calls[0][0];
+		expect([sent.side, sent.light]).toEqual(['front', 'top']);
+	});
+
+	test('passes the side and light to the worker and returns what was read', async () => {
+		const { runOcr } = await import('./ocrClient.js');
+
+		const read = runOcr(new File(['x'], 'a.png'), { side: 'back', light: 'bottom' });
+		const sent = createdWorkers[0].postMessage.mock.calls[0][0];
+		expect([sent.side, sent.light]).toEqual(['back', 'bottom']);
+
+		const result = { unicodeBraille: 'ABC', rotation: 0, side: 'back', light: 'bottom' };
+		createdWorkers[0].dispatchEvent(
+			new MessageEvent('message', { data: { type: 'result', ...result } })
+		);
+		await expect(read).resolves.toEqual(result);
 	});
 });
