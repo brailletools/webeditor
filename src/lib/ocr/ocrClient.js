@@ -36,14 +36,20 @@ let inFlight = false;
 
 /**
  * Runs the full OCR pipeline on an uploaded image file. Resolves to Unicode
- * braille text (one line per detected text line, spaces inferred) and the
- * clockwise turn, in degrees, applied to the photo before reading it (0 unless asked).
+ * braille text (one line per detected text line, spaces inferred), the clockwise
+ * turn, in degrees, applied to the photo before reading it (0 unless asked), the side
+ * of the page read ('front' unless asked), and the end of the page the light was taken
+ * to come from ('top' unless asked).
  * @param {File} file
- * @param {{confThreshold?: number, rotation?: 0|90|180|270,
- *          onProgress?: (stage: string) => void}} [opts]
- * @returns {Promise<{unicodeBraille: string, rotation: 0|90|180|270}>}
+ * @param {{confThreshold?: number, rotation?: 0|90|180|270, side?: 'front'|'back',
+ *          light?: 'top'|'bottom', onProgress?: (stage: string) => void}} [opts]
+ * @returns {Promise<{unicodeBraille: string, rotation: 0|90|180|270,
+ *          side: 'front'|'back', light: 'top'|'bottom'}>}
  */
-export function runOcr(file, { confThreshold = 0.15, rotation = 0, onProgress } = {}) {
+export function runOcr(
+	file,
+	{ confThreshold = 0.15, rotation = 0, side = 'front', light = 'top', onProgress } = {}
+) {
 	if (inFlight) {
 		return Promise.reject(
 			new Error('OCR is already running; wait for it to finish before starting another.')
@@ -67,8 +73,8 @@ export function runOcr(file, { confThreshold = 0.15, rotation = 0, onProgress } 
 				onProgress?.(event.data.stage);
 			} else if (type === 'result') {
 				cleanup();
-				const { unicodeBraille, rotation } = event.data;
-				resolve({ unicodeBraille, rotation });
+				const { unicodeBraille, rotation, side, light } = event.data;
+				resolve({ unicodeBraille, rotation, side, light });
 			} else if (type === 'error') {
 				cleanup();
 				reject(new Error(event.data.message));
@@ -88,7 +94,9 @@ export function runOcr(file, { confThreshold = 0.15, rotation = 0, onProgress } 
 			detectorUrl: `${modelsBase}cell_detector.onnx`,
 			classifierUrl: `${modelsBase}cell_classifier.onnx`,
 			confThreshold,
-			rotation
+			rotation,
+			side,
+			light
 		});
 	});
 }

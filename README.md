@@ -16,7 +16,9 @@ in Nemeth format. Try it at https://brailletools.org/
   in your browser), or **photos of embossed braille pages** (read with OCR, entirely client-side). Photograph pages
   with the top of the page at the top. A sideways or upside-down photo reads as
   nonsense: use the **Rotate left**, **Rotate right** or **Turn upside down** button that appears
-  for each photo to turn it and read it again.
+  for each photo to turn it and read it again. **Try light from the bottom** helps when the
+  light came from the bottom end of the page. A double-sided page is read from the front, the side
+  facing the camera; **Read the other side** reads the back from the same photo.
 - **HTML preview** — switch the second pane to a read-only rendered view (math as MathML).
 - **Download** LaTeX, Markdown, or Word, or **Open HTML** for a preview in a new tab.
 - **Settings** — choose the braille table (the liblouis table used to translate between

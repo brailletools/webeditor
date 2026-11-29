@@ -185,10 +185,19 @@
 		classifying: 'Reading dot patterns…'
 	};
 
-	// The photos behind the current document, each with the clockwise turn used to
-	// read it and the text that reading produced, so one page can be turned and
-	// re-read without redoing the others. Empty unless the document came from OCR.
-	/** @type {Array<{file: File, rotation: number, text: string}>} */
+	// The photos behind the current document, each with how it was read (clockwise turn,
+	// side of the page, direction of the light) and the text that reading produced, so one
+	// page can be corrected and re-read without redoing the others. Empty unless the
+	// document came from OCR.
+	/**
+	 * @typedef {Object} OcrPage
+	 * @property {File} file
+	 * @property {number} rotation
+	 * @property {'front'|'back'} side
+	 * @property {'top'|'bottom'} light - end of the turned page the light comes from
+	 * @property {string} text
+	 */
+	/** @type {OcrPage[]} */
 	let ocrPages = $state.raw([]);
 	let ocrSummary = $state('');
 	// The braille pane's contents right after the last OCR load, to tell whether
@@ -215,23 +224,46 @@
 		{ degrees: 180, label: 'Turn upside down' }
 	];
 
+	// Each of these buttons says what pressing it will do.
+	/** @param {OcrPage} page */
+	const lightLabel = (page) =>
+		page.light === 'top' ? 'Try light from the bottom' : 'Try light from the top';
+	/** @param {OcrPage} page */
+	const sideLabel = (page) =>
+		page.side === 'front' ? 'Read the other side' : 'Read the front side';
+
+	/** @param {OcrPage} page */
+	function describePage(page) {
+		const parts = [describeRotation(page.rotation)];
+		if (page.side === 'back') parts.push('other side');
+		if (page.light === 'bottom') parts.push('light from the bottom');
+		return parts.join(', ');
+	}
+
 	/**
 	 * @param {File} file
-	 * @param {number} rotation
+	 * @param {{rotation?: number, side?: 'front'|'back', light?: 'top'|'bottom'}} how
 	 * @param {string} progressPrefix
+	 * @returns {Promise<OcrPage>}
 	 */
-	async function readPhoto(file, rotation, progressPrefix) {
+	async function readPhoto(file, how, progressPrefix) {
 		ocrPageProgress = progressPrefix;
 		const result = await runOcr(file, {
-			rotation,
+			...how,
 			onProgress: (stage) => {
 				ocrStage = stage;
 			}
 		});
-		return { file, rotation: result.rotation, text: result.unicodeBraille };
+		return {
+			file,
+			rotation: result.rotation,
+			side: result.side,
+			light: result.light,
+			text: result.unicodeBraille
+		};
 	}
 
-	/** @param {Array<{file: File, rotation: number, text: string}>} pages */
+	/** @param {OcrPage[]} pages */
 	async function loadOcrPages(pages) {
 		await sync.loadText(braille2Ascii(pages.map((p) => p.text).join('\n\n')));
 		if (sync.state.loadError) return false;
@@ -241,12 +273,22 @@
 	}
 
 	/**
-	 * Turns one photo further and reads it again.
+	 * Reads one photo again with one thing about the reading changed.
 	 * @param {number} index
-	 * @param {number} degrees - clockwise, added to the photo's current turn
+	 * @param {{rotation?: number, side?: 'front'|'back', light?: 'top'|'bottom'}} change
 	 * @param {HTMLButtonElement} button
 	 */
-	async function rotatePage(index, degrees, button) {
+	function correctPage(index, change, button) {
+		const { rotation, side, light } = ocrPages[index];
+		return rereadPage(index, { rotation, side, light, ...change }, button);
+	}
+
+	/**
+	 * @param {number} index
+	 * @param {{rotation: number, side: 'front'|'back', light: 'top'|'bottom'}} how
+	 * @param {HTMLButtonElement} button
+	 */
+	async function rereadPage(index, how, button) {
 		if (ocrLoading) return;
 		if (
 			brailleEl &&
@@ -263,10 +305,10 @@
 		ocrSummary = '';
 		ocrLoading = true;
 		try {
-			const turned = await readPhoto(page.file, (page.rotation + degrees) % 360, '');
-			const pages = ocrPages.map((p, i) => (i === index ? turned : p));
+			const reread = await readPhoto(page.file, how, '');
+			const pages = ocrPages.map((p, i) => (i === index ? reread : p));
 			if (await loadOcrPages(pages)) {
-				ocrSummary = `${page.file.name} ${describeRotation(turned.rotation)} and read again.`;
+				ocrSummary = `${page.file.name} ${describePage(reread)} and read again.`;
 			}
 		} catch (err) {
 			ocrError = err?.message ?? 'OCR failed.';
@@ -448,10 +490,10 @@
 			const pages = [];
 			for (let i = 0; i < photos.length; i++) {
 				const prefix = photos.length > 1 ? `Page ${i + 1} of ${photos.length}: ` : '';
-				pages.push(await readPhoto(photos[i], 0, prefix));
+				pages.push(await readPhoto(photos[i], {}, prefix));
 			}
 			if (await loadOcrPages(pages)) {
-				ocrSummary = pages.map((p) => `${p.file.name} ${describeRotation(p.rotation)}.`).join(' ');
+				ocrSummary = pages.map((p) => `${p.file.name} ${describePage(p)}.`).join(' ');
 				filename = stripExtension(photos[0].name) + '.tex';
 			}
 		} catch (err) {
@@ -502,9 +544,10 @@
 				<p class="mt-1 text-sm text-gray-500 dark:text-gray-300" id="file_input_help">
 					A BRF, BRL, Markdown (.md), LaTeX (.tex), or Word (.docx) file, or one or more photos of a
 					physical braille page (select multiple for a document spanning several pages) — content is
-					converted to braille text automatically. Take photos with the top of the page at the top:
-					a sideways or upside-down photo reads as nonsense until you turn it with the buttons that
-					appear after reading. See BRF/BRL syntax requirements <a
+					converted to braille text automatically. Take photos with the top of the page at the top,
+					ideally with the light coming from that end: a sideways or upside-down photo reads as
+					nonsense until you turn it with the buttons that appear after reading. See BRF/BRL syntax
+					requirements <a
 						href="https://github.com/brailletools/braille-bridge"
 						class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
 						>here</a
@@ -532,21 +575,34 @@
 				{#if ocrPages.length}
 					<fieldset class="mt-2">
 						<legend class="text-sm font-medium text-gray-900 dark:text-white">
-							Photo orientation
+							Photo corrections
 						</legend>
 						<p class="text-sm text-gray-500 dark:text-gray-300" id="rotate-help">
 							If a page reads as nonsense, its photo is probably upside down or sideways. Turning a
 							photo reads it again.
 						</p>
+						<p class="text-sm text-gray-500 dark:text-gray-300" id="light-help">
+							If a page still reads as nonsense after turning it, the light may be coming from the
+							bottom of the page, wherever the lamp is in the room. Try light from the bottom.
+						</p>
+						<p class="text-sm text-gray-500 dark:text-gray-300" id="side-help">
+							A double-sided page is read from the front, the side facing the camera. The same photo
+							can also be used to read the other side.
+						</p>
 						<ul>
 							{#each ocrPages as page, i (i)}
 								<li class="mt-1 text-sm text-gray-900 dark:text-white">
-									<span>{page.file.name}: {describeRotation(page.rotation)}.</span>
+									<span>{page.file.name}: {describePage(page)}.</span>
 									<span class="mt-1 flex flex-wrap gap-2">
 										{#each turns as turn (turn.degrees)}
 											<button
 												type="button"
-												onclick={(event) => rotatePage(i, turn.degrees, event.currentTarget)}
+												onclick={(event) =>
+													correctPage(
+														i,
+														{ rotation: (page.rotation + turn.degrees) % 360 },
+														event.currentTarget
+													)}
 												disabled={ocrLoading || pandocLoading}
 												aria-busy={ocrLoading || pandocLoading}
 												aria-label="{turn.label}: {page.file.name}"
@@ -556,6 +612,38 @@
 												{turn.label}
 											</button>
 										{/each}
+										<button
+											type="button"
+											onclick={(event) =>
+												correctPage(
+													i,
+													{ light: page.light === 'top' ? 'bottom' : 'top' },
+													event.currentTarget
+												)}
+											disabled={ocrLoading || pandocLoading}
+											aria-busy={ocrLoading || pandocLoading}
+											aria-label="{lightLabel(page)}: {page.file.name}"
+											aria-describedby="light-help"
+											class="cursor-pointer rounded-lg bg-gray-800 px-3 py-1 text-white hover:bg-gray-700 disabled:opacity-50 dark:bg-gray-600"
+										>
+											{lightLabel(page)}
+										</button>
+										<button
+											type="button"
+											onclick={(event) =>
+												correctPage(
+													i,
+													{ side: page.side === 'front' ? 'back' : 'front' },
+													event.currentTarget
+												)}
+											disabled={ocrLoading || pandocLoading}
+											aria-busy={ocrLoading || pandocLoading}
+											aria-label="{sideLabel(page)}: {page.file.name}"
+											aria-describedby="side-help"
+											class="cursor-pointer rounded-lg bg-gray-800 px-3 py-1 text-white hover:bg-gray-700 disabled:opacity-50 dark:bg-gray-600"
+										>
+											{sideLabel(page)}
+										</button>
 									</span>
 								</li>
 							{/each}
