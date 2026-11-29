@@ -37,13 +37,13 @@ let inFlight = false;
 /**
  * Runs the full OCR pipeline on an uploaded image file. Resolves to Unicode
  * braille text (one line per detected text line, spaces inferred) and the
- * clockwise turn, in degrees, applied to the photo before reading it.
+ * clockwise turn, in degrees, applied to the photo before reading it (0 unless asked).
  * @param {File} file
- * @param {{confThreshold?: number, rotation?: 'auto'|0|90|180|270,
+ * @param {{confThreshold?: number, rotation?: 0|90|180|270,
  *          onProgress?: (stage: string) => void}} [opts]
  * @returns {Promise<{unicodeBraille: string, rotation: 0|90|180|270}>}
  */
-export function runOcr(file, { confThreshold = 0.15, rotation = 'auto', onProgress } = {}) {
+export function runOcr(file, { confThreshold = 0.15, rotation = 0, onProgress } = {}) {
 	if (inFlight) {
 		return Promise.reject(
 			new Error('OCR is already running; wait for it to finish before starting another.')

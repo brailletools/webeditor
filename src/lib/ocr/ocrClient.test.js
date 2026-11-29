@@ -88,11 +88,11 @@ describe('runOcr overlapping-call guard', () => {
 });
 
 describe('runOcr rotation', () => {
-	test('asks for automatic orientation unless told otherwise', async () => {
+	test('reads the photo as taken unless told otherwise', async () => {
 		const { runOcr } = await import('./ocrClient.js');
 
 		runOcr(new File(['x'], 'a.png'));
-		expect(createdWorkers[0].postMessage.mock.calls[0][0].rotation).toBe('auto');
+		expect(createdWorkers[0].postMessage.mock.calls[0][0].rotation).toBe(0);
 		createdWorkers[0].dispatchEvent(
 			new MessageEvent('message', { data: { type: 'result', unicodeBraille: '', rotation: 0 } })
 		);

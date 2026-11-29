@@ -182,7 +182,6 @@
 	const ocrStageLabels = {
 		decoding: 'Reading photo…',
 		detecting: 'Finding braille cells…',
-		orienting: 'Checking which way up the page is…',
 		classifying: 'Reading dot patterns…'
 	};
 
@@ -205,12 +204,20 @@
 	function describeRotation(degrees) {
 		if (degrees === 0) return 'read as taken';
 		if (degrees === 180) return 'turned upside down';
-		return `turned ${degrees} degrees clockwise`;
+		if (degrees === 270) return 'turned 90 degrees counterclockwise';
+		return 'turned 90 degrees clockwise';
 	}
+
+	// The corrections offered for each photo, as clockwise degrees added to its current turn.
+	const turns = [
+		{ degrees: 270, label: 'Rotate left' },
+		{ degrees: 90, label: 'Rotate right' },
+		{ degrees: 180, label: 'Turn upside down' }
+	];
 
 	/**
 	 * @param {File} file
-	 * @param {'auto' | number} rotation
+	 * @param {number} rotation
 	 * @param {string} progressPrefix
 	 */
 	async function readPhoto(file, rotation, progressPrefix) {
@@ -234,11 +241,12 @@
 	}
 
 	/**
-	 * Turns one photo a further quarter turn clockwise and reads it again.
+	 * Turns one photo further and reads it again.
 	 * @param {number} index
+	 * @param {number} degrees - clockwise, added to the photo's current turn
 	 * @param {HTMLButtonElement} button
 	 */
-	async function rotatePage(index, button) {
+	async function rotatePage(index, degrees, button) {
 		if (ocrLoading) return;
 		if (
 			brailleEl &&
@@ -255,7 +263,7 @@
 		ocrSummary = '';
 		ocrLoading = true;
 		try {
-			const turned = await readPhoto(page.file, (page.rotation + 90) % 360, '');
+			const turned = await readPhoto(page.file, (page.rotation + degrees) % 360, '');
 			const pages = ocrPages.map((p, i) => (i === index ? turned : p));
 			if (await loadOcrPages(pages)) {
 				ocrSummary = `${page.file.name} ${describeRotation(turned.rotation)} and read again.`;
@@ -440,7 +448,7 @@
 			const pages = [];
 			for (let i = 0; i < photos.length; i++) {
 				const prefix = photos.length > 1 ? `Page ${i + 1} of ${photos.length}: ` : '';
-				pages.push(await readPhoto(photos[i], 'auto', prefix));
+				pages.push(await readPhoto(photos[i], 0, prefix));
 			}
 			if (await loadOcrPages(pages)) {
 				ocrSummary = pages.map((p) => `${p.file.name} ${describeRotation(p.rotation)}.`).join(' ');
@@ -494,7 +502,9 @@
 				<p class="mt-1 text-sm text-gray-500 dark:text-gray-300" id="file_input_help">
 					A BRF, BRL, Markdown (.md), LaTeX (.tex), or Word (.docx) file, or one or more photos of a
 					physical braille page (select multiple for a document spanning several pages) — content is
-					converted to braille text automatically. See BRF/BRL syntax requirements <a
+					converted to braille text automatically. Take photos with the top of the page at the top:
+					a sideways or upside-down photo reads as nonsense until you turn it with the buttons that
+					appear after reading. See BRF/BRL syntax requirements <a
 						href="https://github.com/brailletools/braille-bridge"
 						class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
 						>here</a
@@ -525,23 +535,28 @@
 							Photo orientation
 						</legend>
 						<p class="text-sm text-gray-500 dark:text-gray-300" id="rotate-help">
-							If a page reads as nonsense, rotate its photo. Each press turns it 90 degrees
-							clockwise and reads it again; press twice to turn it upside down.
+							If a page reads as nonsense, its photo is probably upside down or sideways. Turning a
+							photo reads it again.
 						</p>
 						<ul>
 							{#each ocrPages as page, i (i)}
-								<li class="mt-1 flex items-center gap-2 text-sm text-gray-900 dark:text-white">
-									<button
-										type="button"
-										onclick={(event) => rotatePage(i, event.currentTarget)}
-										disabled={ocrLoading || pandocLoading}
-										aria-busy={ocrLoading || pandocLoading}
-										aria-describedby="rotate-help"
-										class="cursor-pointer rounded-lg bg-gray-800 px-3 py-1 text-white hover:bg-gray-700 disabled:opacity-50 dark:bg-gray-600"
-									>
-										Rotate {page.file.name}
-									</button>
-									<span>Currently {describeRotation(page.rotation)}.</span>
+								<li class="mt-1 text-sm text-gray-900 dark:text-white">
+									<span>{page.file.name}: {describeRotation(page.rotation)}.</span>
+									<span class="mt-1 flex flex-wrap gap-2">
+										{#each turns as turn (turn.degrees)}
+											<button
+												type="button"
+												onclick={(event) => rotatePage(i, turn.degrees, event.currentTarget)}
+												disabled={ocrLoading || pandocLoading}
+												aria-busy={ocrLoading || pandocLoading}
+												aria-label="{turn.label}: {page.file.name}"
+												aria-describedby="rotate-help"
+												class="cursor-pointer rounded-lg bg-gray-800 px-3 py-1 text-white hover:bg-gray-700 disabled:opacity-50 dark:bg-gray-600"
+											>
+												{turn.label}
+											</button>
+										{/each}
+									</span>
 								</li>
 							{/each}
 						</ul>
