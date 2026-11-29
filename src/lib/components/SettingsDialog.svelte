@@ -4,8 +4,8 @@
 	// the page is inert, and focus returns to the Settings button afterwards.
 	// The button itself is never disabled: the instructions must stay reachable even
 	// while the settings can't be changed (e.g. if liblouis fails to start).
-	// The photo correction buttons on the page point their aria-describedby at the
-	// paragraphs here, which screen readers announce even while the dialog is closed.
+	// The "other side" button on the page points its aria-describedby at #side-help here,
+	// which screen readers announce even while the dialog is closed.
 	let {
 		tables,
 		selectedTable = $bindable(),
@@ -87,8 +87,8 @@
 	<h3 class="text-lg font-medium mt-6 mb-2">Reading photos (OCR)</h3>
 	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
 		<p>
-			Take photos with the page upright, ideally with the light coming from the top (so shadows are below dots).
-			If OCR returns nonsense, try turning the photo, or check the lighting direction.
+			Take photos with the page upright, ideally with the light coming from the top (so shadows are
+			below dots). If OCR returns nonsense, try turning the photo, or check the lighting direction.
 		</p>
 		<p id="side-help">
 			A double-sided page is read from the front, the side facing the camera. The same photo can

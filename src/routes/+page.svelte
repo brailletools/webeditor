@@ -597,7 +597,6 @@
 												disabled={ocrLoading || pandocLoading}
 												aria-busy={ocrLoading || pandocLoading}
 												aria-label="{turn.label}: {page.file.name}"
-												aria-describedby="rotate-help"
 												class="cursor-pointer rounded-lg bg-gray-800 px-3 py-1 text-white hover:bg-gray-700 disabled:opacity-50 dark:bg-gray-600"
 											>
 												{turn.label}
@@ -614,7 +613,6 @@
 											disabled={ocrLoading || pandocLoading}
 											aria-busy={ocrLoading || pandocLoading}
 											aria-label="{lightLabel(page)}: {page.file.name}"
-											aria-describedby="light-help"
 											class="cursor-pointer rounded-lg bg-gray-800 px-3 py-1 text-white hover:bg-gray-700 disabled:opacity-50 dark:bg-gray-600"
 										>
 											{lightLabel(page)}
