@@ -83,7 +83,7 @@ export function runOcr(
 				reject(new Error(event.data.message));
 			}
 		}
-		/** @param {ErrorEvent} event */
+		/** @param {Event} event an ErrorEvent, or a plain Event if the script didn't load */
 		function handleError(event) {
 			cleanup();
 			// A broken worker never answers again, so the next call needs a new one.
@@ -92,7 +92,8 @@ export function runOcr(
 			// A worker script that fails to load fires an event with no message. The
 			// usual cause is a deploy since this page was opened: the old, hashed
 			// script file is gone.
-			reject(new Error(event.message || WORKER_LOAD_ERROR));
+			const message = 'message' in event && typeof event.message === 'string' ? event.message : '';
+			reject(new Error(message || WORKER_LOAD_ERROR));
 		}
 
 		w.addEventListener('message', handleMessage);

@@ -545,8 +545,9 @@
 					OCR instructions: Take photos with the top of the page at the top, ideally with the light
 					coming from the top. Once the photo is scanned, you can change the orientation or lighting
 					assumptions.
-					<br>
-					See BRF/BRL syntax requirements <a
+					<br />
+					See BRF/BRL syntax requirements
+					<a
 						href="https://github.com/brailletools/braille-bridge"
 						class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
 						>here</a
