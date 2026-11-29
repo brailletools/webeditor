@@ -14,13 +14,14 @@ import {
 	layoutToUnicodeBraille
 } from '@brailletools/brailleocr-web';
 import { decodeImageToRgbHwc } from './imageDecode.js';
+import { hasWebGpu, loadModels, readWithFallback } from './backend.js';
 
 // Loaded once, reused across every 'run' message this worker instance
 // receives -- model loading has real cost, no reason to pay it per upload.
-/** @type {Promise<InstanceType<typeof CellDetector>> | null} */
-let detectorPromise = null;
-/** @type {Promise<InstanceType<typeof CellClassifier>> | null} */
-let classifierPromise = null;
+/** @type {Promise<{detector: any, classifier: any, backend: 'webgpu'|'wasm'}> | null} */
+let modelsPromise = null;
+/** @type {'webgpu'|'wasm'|null} */
+let modelsBackend = null;
 let wasmConfigured = false;
 
 function configureWasm() {
@@ -42,8 +43,17 @@ function configureWasm() {
 }
 
 self.onmessage = async (event) => {
-	const { type, file, detectorUrl, classifierUrl, confThreshold, rotation, side, light } =
-		event.data;
+	const {
+		type,
+		file,
+		detectorUrl,
+		classifierUrl,
+		confThreshold,
+		rotation,
+		side,
+		light,
+		processorOnly
+	} = event.data;
 	if (type !== 'run') return;
 
 	try {
@@ -52,21 +62,51 @@ self.onmessage = async (event) => {
 		self.postMessage({ type: 'progress', stage: 'decoding' });
 		const { rgb, width, height } = await decodeImageToRgbHwc(file);
 
-		detectorPromise ??= CellDetector.load(detectorUrl);
-		classifierPromise ??= CellClassifier.load(classifierUrl);
-		const [detector, classifier] = await Promise.all([detectorPromise, classifierPromise]);
-
-		const page = await readPage(
-			detector,
-			classifier,
-			{ rgb, width, height },
-			{
-				rotation,
-				side,
-				light,
-				confThreshold,
-				onStage: (/** @type {string} */ stage) => self.postMessage({ type: 'progress', stage })
+		const models = (/** @type {boolean} */ useGpu) => {
+			// asked for the processor after the graphics chip failed: load again. A worker
+			// that has fallen back keeps the processor's models.
+			if (!useGpu && modelsBackend === 'webgpu') {
+				modelsPromise = null;
+				modelsBackend = null;
 			}
+			if (!modelsPromise) {
+				modelsPromise = loadModels(
+					{
+						createSession: (url, options) => ort.InferenceSession.create(url, options),
+						Detector: CellDetector,
+						Classifier: CellClassifier
+					},
+					{ detectorUrl, classifierUrl },
+					useGpu
+				).then((loaded) => ((modelsBackend = loaded.backend), loaded));
+				// a failed load (a dropped connection) must not be remembered
+				modelsPromise.catch(() => (modelsPromise = null));
+			}
+			return modelsPromise;
+		};
+		const useGpu = !processorOnly && (await hasWebGpu(self.navigator));
+
+		const started = performance.now();
+		const { result: page, backend } = await readWithFallback(
+			models,
+			({ detector, classifier }) =>
+				readPage(
+					detector,
+					classifier,
+					{ rgb, width, height },
+					{
+						rotation,
+						side,
+						light,
+						confThreshold,
+						onStage: (/** @type {string} */ stage) => self.postMessage({ type: 'progress', stage })
+					}
+				),
+			useGpu
+		);
+		console.info(
+			`photo reader: ${backend}, ${ort.env.wasm.numThreads} thread(s), ` +
+				`${((performance.now() - started) / 1000).toFixed(1)} s for ${page.cells.length} cells`
 		);
 		const { cells } = page;
 		const lines = layoutCellsIntoLines(cells);

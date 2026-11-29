@@ -104,6 +104,8 @@ export function runOcr(
 			detectorUrl: `${modelsBase}cell_detector.onnx`,
 			classifierUrl: `${modelsBase}cell_classifier.onnx`,
 			confThreshold,
+			// "?reader=cpu" in the address keeps the models off the graphics chip, to compare
+			processorOnly: new URLSearchParams(window.location.search).get('reader') === 'cpu',
 			rotation,
 			side,
 			light
