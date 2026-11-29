@@ -21,13 +21,14 @@ in Nemeth format. Try it at https://brailletools.org/
   facing the camera; **Read the other side** reads the back from the same photo.
 - **HTML preview** — switch the second pane to a read-only rendered view (math as MathML).
 - **Download** LaTeX, Markdown, or Word, or **Open HTML** for a preview in a new tab.
-- **Settings** — choose the braille table (the liblouis table used to translate between
-  braille and text) and read how to set up NVDA with a braille display.
-- **Treat each braille line as a paragraph** — a blank line starts a
-  new paragraph and a single line break is just a wrapped line (right
-  for hard-wrapped BRFs). Turn it on for files where every line is its
-  own paragraph, so you don't need blank lines between them in the
-  braille.
+- **Settings & Instructions** — choose the braille table (the liblouis table used to translate
+  between braille and text), read how to photograph pages and set up NVDA with a braille display, and
+  turn these on:
+  - **Treat each braille line as a paragraph** — off, a blank line starts a new paragraph and a single
+    line break is just a wrapped line (right for hard-wrapped BRFs). Turn it on for files where every
+    line is its own paragraph.
+  - **Show sync issues** (debugging) — lists paragraphs and equations that are out of sync between
+    the two panes.
 
 Everything runs in the browser; nothing you upload is sent to a server.
 

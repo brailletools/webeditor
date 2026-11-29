@@ -21,7 +21,28 @@ async function waitForAppReady(page) {
 	await expect(output).not.toHaveValue('', { timeout: 15000 });
 }
 
+/**
+ * Turns on the sync issues list, which is hidden by default.
+ * @param {import('@playwright/test').Page} page
+ */
+async function showSyncIssues(page) {
+	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByLabel('Show sync issues').check();
+	await page.getByRole('button', { name: 'Close' }).click();
+}
+
 test.describe('Accessibility', () => {
+	test('the open settings dialog has no critical/serious violations', async ({ page }) => {
+		await page.goto('/');
+		await waitForAppReady(page);
+
+		await page.getByRole('button', { name: 'Settings' }).click();
+
+		const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+
+		expect(impactfulViolations(violations)).toEqual([]);
+	});
+
 	test('homepage has no critical/serious violations once loaded', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppReady(page);
@@ -49,6 +70,7 @@ test.describe('Accessibility', () => {
 	}) => {
 		await page.goto('/');
 		await waitForAppReady(page);
+		await showSyncIssues(page);
 
 		// Sample Quiz.brf includes an "_%3+4_:" equation — break its LaTeX so
 		// applyLatexEdit() fails and the sync-issues list/aria-live region render
@@ -58,7 +80,10 @@ test.describe('Accessibility', () => {
 		expect(original).toContain('3+4');
 		await latexPane.fill(original.replace('3+4', '\\frac{1}{2'));
 
-		await expect(page.getByText(/sync issue/i).first()).toBeVisible({ timeout: 5000 });
+		// A button in the list means an issue is being shown.
+		await expect(
+			page.getByRole('region', { name: 'Sync issues' }).getByRole('button').first()
+		).toBeVisible({ timeout: 5000 });
 
 		const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
 
@@ -84,6 +109,7 @@ test.describe('Accessibility', () => {
 	}) => {
 		await page.goto('/');
 		await waitForAppReady(page);
+		await showSyncIssues(page);
 
 		const braillePane = page.locator('#braille-text');
 		const brailleBefore = await braillePane.inputValue();
