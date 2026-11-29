@@ -570,7 +570,7 @@
 							<a
 								href="https://github.com/brailletools/webeditor/issues/new"
 								target="_blank"
-							rel="noopener noreferrer"
+								rel="noopener noreferrer"
 								class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
 								>Report a bug on GitHub (opens in a new tab)</a
 							>
