@@ -211,7 +211,7 @@ test.describe('Settings dialog', () => {
 		const dialog = page.getByRole('dialog', { name: 'Settings' });
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByLabel('Braille table')).toBeFocused();
-		await expect(dialog.getByText('Using NVDA with a braille display?')).toBeVisible();
+		await expect(dialog.getByRole('heading', { name: 'NVDA setup' })).toBeVisible();
 
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();

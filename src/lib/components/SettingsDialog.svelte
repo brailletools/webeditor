@@ -58,22 +58,14 @@
 		</p>
 	{/if}
 
-	<h3 class="text-lg font-medium mt-6 mb-2">Using NVDA with a braille display?</h3>
-	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
-		<p>
-			The braille field uses NABCC ("English North American Braille Computer Code") — plain ASCII
-			text, one letter/symbol per braille cell. NABCC is the same encoding BRF files use, and NVDA
-			ships a working input/output table for it.
-		</p>
-		<p>To read and type braille correctly there with NVDA and a braille display:</p>
-		<ol class="list-decimal list-inside">
-			<li>Open the NVDA menu → Preferences → Settings → Braille.</li>
-			<li>
-				Set <strong>Input table</strong> to "English North American Braille Computer Code (NABCC) (en-nabcc.utb)".
-			</li>
-			<li>Set <strong>Output table</strong> to the same table.</li>
-		</ol>
-	</div>
+	<h3 class="text-lg font-medium mt-6 mb-2">NVDA setup</h3>
+	<ol class="list-decimal list-inside space-y-2 text-sm text-gray-600 dark:text-gray-300">
+		<li>Open the NVDA menu → Preferences → Settings → Braille.</li>
+		<li>
+			Set <strong>Input table</strong> to "English North American Braille Computer Code (NABCC) (en-nabcc.utb)".
+		</li>
+		<li>Set <strong>Output table</strong> to the same table.</li>
+	</ol>
 
 	<form method="dialog" class="mt-6 flex justify-end">
 		<button

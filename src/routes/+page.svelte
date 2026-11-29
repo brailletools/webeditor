@@ -17,7 +17,7 @@
 		convertFromBinaryFormat,
 		convertToBinaryFormat
 	} from '@brailletools/braille-bridge';
-	import { runOcr } from '$lib/ocr/ocrClient.js';
+	import { runOcr, WORKER_LOAD_ERROR } from '$lib/ocr/ocrClient.js';
 	import { createSyncController } from '$lib/sync.svelte.js';
 	import SyncIssues from '$lib/components/SyncIssues.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
@@ -542,12 +542,12 @@
 					class="block w-96 text-sm bg-gray-50 dark:bg-gray-950 dark:text-gray-100 file:cursor-pointer cursor-pointer rounded-lg border border-gray-300 dark:border-gray-700 file:py-2 file:px-4 file:mr-4 file:bg-gray-800 dark:file:bg-gray-600 file:hover:bg-gray-700 file:text-white font-light file:font-normal disabled:opacity-50"
 				/>
 				<p class="mt-1 text-sm text-gray-500 dark:text-gray-300" id="file_input_help">
-					A BRF, BRL, Markdown (.md), LaTeX (.tex), or Word (.docx) file, or one or more photos of a
-					physical braille page (select multiple for a document spanning several pages) — content is
-					converted to braille text automatically. Take photos with the top of the page at the top,
-					ideally with the light coming from that end: a sideways or upside-down photo reads as
-					nonsense until you turn it with the buttons that appear after reading. See BRF/BRL syntax
-					requirements <a
+					OCR instructions: Take photos with the top of the page at the top, ideally with the light
+					coming from the top. Once the photo is scanned, you can change the orientation or lighting
+					assumptions.
+					<br />
+					See BRF/BRL syntax requirements
+					<a
 						href="https://github.com/brailletools/braille-bridge"
 						class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
 						>here</a
@@ -566,6 +566,15 @@
 				{#if ocrError}
 					<p class="mt-1 text-sm text-red-500" role="alert">
 						{ocrError}
+						{#if ocrError === WORKER_LOAD_ERROR}
+							<a
+								href="https://github.com/brailletools/webeditor/issues/new"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
+								>Report a bug on GitHub (opens in a new tab)</a
+							>
+						{/if}
 					</p>
 				{/if}
 				<!-- Always in the DOM so that screen readers announce changes to it. -->

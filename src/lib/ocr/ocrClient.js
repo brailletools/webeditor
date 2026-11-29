@@ -15,6 +15,9 @@ function absoluteUrl(relativeDir) {
 	return new URL(path, window.location.href).href;
 }
 
+export const WORKER_LOAD_ERROR =
+	"Couldn't start the photo reader. Try reloading the editor, or if that doesn't work please report a bug.";
+
 /** @type {Worker | null} */
 let worker = null;
 
@@ -80,10 +83,17 @@ export function runOcr(
 				reject(new Error(event.data.message));
 			}
 		}
-		/** @param {ErrorEvent} event */
+		/** @param {Event} event an ErrorEvent, or a plain Event if the script didn't load */
 		function handleError(event) {
 			cleanup();
-			reject(new Error(event.message ?? 'OCR worker error'));
+			// A broken worker never answers again, so the next call needs a new one.
+			w.terminate();
+			worker = null;
+			// A worker script that fails to load fires an event with no message. The
+			// usual cause is a deploy since this page was opened: the old, hashed
+			// script file is gone.
+			const message = 'message' in event && typeof event.message === 'string' ? event.message : '';
+			reject(new Error(message || WORKER_LOAD_ERROR));
 		}
 
 		w.addEventListener('message', handleMessage);
