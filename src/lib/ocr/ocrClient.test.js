@@ -9,6 +9,7 @@ class FakeWorker extends EventTarget {
 	constructor() {
 		super();
 		this.postMessage = vi.fn();
+		this.terminate = vi.fn();
 	}
 }
 
@@ -30,6 +31,22 @@ beforeEach(() => {
 			}
 		}
 	);
+});
+
+describe('runOcr when the worker cannot start', () => {
+	test('says to reload or report a bug, and starts a new worker on the next call', async () => {
+		const { runOcr } = await import('./ocrClient.js');
+
+		const first = runOcr(new File(['x'], 'a.png'));
+		// A script that fails to load fires a plain Event, with no message.
+		createdWorkers[0].dispatchEvent(new Event('error'));
+		await expect(first).rejects.toThrow(/reloading the editor.*report a bug/i);
+		expect(createdWorkers[0].terminate).toHaveBeenCalled();
+
+		runOcr(new File(['x'], 'b.png'));
+		expect(createdWorkers.length).toBe(2);
+		expect(createdWorkers[1].postMessage).toHaveBeenCalled();
+	});
 });
 
 describe('runOcr overlapping-call guard', () => {

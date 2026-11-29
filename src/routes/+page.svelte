@@ -17,7 +17,7 @@
 		convertFromBinaryFormat,
 		convertToBinaryFormat
 	} from '@brailletools/braille-bridge';
-	import { runOcr } from '$lib/ocr/ocrClient.js';
+	import { runOcr, WORKER_LOAD_ERROR } from '$lib/ocr/ocrClient.js';
 	import { createSyncController } from '$lib/sync.svelte.js';
 	import SyncIssues from '$lib/components/SyncIssues.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
@@ -566,6 +566,15 @@
 				{#if ocrError}
 					<p class="mt-1 text-sm text-red-500" role="alert">
 						{ocrError}
+						{#if ocrError === WORKER_LOAD_ERROR}
+							<a
+								href="https://github.com/brailletools/webeditor/issues/new"
+								target="_blank"
+								rel="noopener"
+								class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
+								>Report a bug on GitHub (opens in a new tab)</a
+							>
+						{/if}
 					</p>
 				{/if}
 				<!-- Always in the DOM so that screen readers announce changes to it. -->
