@@ -173,6 +173,9 @@
 						: ''
 	);
 
+	// The sync issues list is a debugging aid, turned on in the settings dialog.
+	let showSyncIssues = $state(false);
+
 	// Photo OCR state (only used when the uploaded file(s) are images, not braille text)
 	let ocrLoading = $state(false);
 	let ocrError = $state('');
@@ -521,6 +524,9 @@
 						onTableChange={handleTableChange}
 						tableDisabled={!sync.state.ready}
 						loadError={sync.state.loadError}
+						linesAreParagraphs={sync.state.linesAreParagraphs}
+						onLinesAreParagraphsChange={handleLinesAreParagraphsChange}
+						bind:showSyncIssues
 					/>
 				</div>
 
@@ -541,18 +547,6 @@
 					aria-busy={ocrLoading || pandocLoading}
 					class="block w-96 text-sm bg-gray-50 dark:bg-gray-950 dark:text-gray-100 file:cursor-pointer cursor-pointer rounded-lg border border-gray-300 dark:border-gray-700 file:py-2 file:px-4 file:mr-4 file:bg-gray-800 dark:file:bg-gray-600 file:hover:bg-gray-700 file:text-white font-light file:font-normal disabled:opacity-50"
 				/>
-				<p class="mt-1 text-sm text-gray-500 dark:text-gray-300" id="file_input_help">
-					OCR instructions: Take photos with the top of the page at the top, ideally with the light
-					coming from the top. Once the photo is scanned, you can change the orientation or lighting
-					assumptions.
-					<br />
-					See BRF/BRL syntax requirements
-					<a
-						href="https://github.com/brailletools/braille-bridge"
-						class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
-						>here</a
-					>
-				</p>
 				{#if ocrLoading}
 					<p class="mt-1 text-sm text-gray-500 dark:text-gray-300" role="status" aria-live="polite">
 						{ocrPageProgress}{ocrStageLabels[ocrStage] ?? 'Running OCR…'}
@@ -586,18 +580,6 @@
 						<legend class="text-sm font-medium text-gray-900 dark:text-white">
 							Photo corrections
 						</legend>
-						<p class="text-sm text-gray-500 dark:text-gray-300" id="rotate-help">
-							If a page reads as nonsense, its photo is probably upside down or sideways. Turning a
-							photo reads it again.
-						</p>
-						<p class="text-sm text-gray-500 dark:text-gray-300" id="light-help">
-							If a page still reads as nonsense after turning it, the light may be coming from the
-							bottom of the page, wherever the lamp is in the room. Try light from the bottom.
-						</p>
-						<p class="text-sm text-gray-500 dark:text-gray-300" id="side-help">
-							A double-sided page is read from the front, the side facing the camera. The same photo
-							can also be used to read the other side.
-						</p>
 						<ul>
 							{#each ocrPages as page, i (i)}
 								<li class="mt-1 text-sm text-gray-900 dark:text-white">
@@ -660,29 +642,6 @@
 					</fieldset>
 				{/if}
 			</div>
-			<div class="pb-4 px-4">
-				<label
-					for="lines-are-paragraphs"
-					class="flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-white"
-				>
-					<input
-						id="lines-are-paragraphs"
-						type="checkbox"
-						checked={sync.state.linesAreParagraphs}
-						onchange={handleLinesAreParagraphsChange}
-						disabled={!sync.state.ready}
-						aria-describedby="lines-are-paragraphs-help"
-						class="h-4 w-4"
-					/>
-					Treat each braille line as a paragraph
-				</label>
-				<p id="lines-are-paragraphs-help" class="mt-1 text-sm text-gray-500 dark:text-gray-300">
-					Off: a blank line starts a new paragraph, and a single line break is just a wrapped line.
-					On: every line is its own paragraph, so you don't need blank lines between them in the
-					braille. Your braille text is not changed either way.
-				</p>
-			</div>
-
 			{#if !sync.state.ready}
 				<p class="px-4 text-gray-500 dark:text-gray-300" role="status" aria-live="polite">
 					Initializing…
@@ -756,27 +715,26 @@
 				</div>
 			</div>
 
-			<div class="px-4">
-				<p class="sr-only" role="status" aria-live="polite">
-					{#if sync.state.issues.length > 0}
-						{sync.state.issues.length} sync {sync.state.issues.length === 1 ? 'issue' : 'issues'} — see
-						the sync issues list below.
-					{:else}
-						No sync issues.
-					{/if}
-				</p>
-				<SyncIssues
-					issues={sync.state.issues}
-					secondPaneLabel={formatLabel}
-					onGoTo={(issue) => sync.focusNode(issue.pane, issue.range, issue.brailleRange)}
-				/>
-			</div>
+			{#if showSyncIssues}
+				<div class="px-4">
+					<p class="sr-only" role="status" aria-live="polite">
+						{#if sync.state.issues.length > 0}
+							{sync.state.issues.length} sync {sync.state.issues.length === 1 ? 'issue' : 'issues'} —
+							see the sync issues list below.
+						{:else}
+							No sync issues.
+						{/if}
+					</p>
+					<SyncIssues
+						issues={sync.state.issues}
+						secondPaneLabel={formatLabel}
+						onGoTo={(issue) => sync.focusNode(issue.pane, issue.range, issue.brailleRange)}
+					/>
+				</div>
+			{/if}
 
 			<div class="p-4">
-				<h3 class="text-3xl dark:text-gray-100">File Download</h3>
-				<p class="mt-1 mb-3 text-sm text-gray-500 dark:text-gray-300">
-					Download the converted document as LaTeX, Markdown, or Word, or open an HTML preview.
-				</p>
+				<h3 class="text-3xl dark:text-gray-100 mb-3">File Download</h3>
 				<div class="flex flex-wrap gap-2">
 					<div>
 						<button

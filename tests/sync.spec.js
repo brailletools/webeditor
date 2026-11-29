@@ -65,6 +65,10 @@ test.describe('Bidirectional sync', () => {
 		page
 	}) => {
 		await page.goto('/');
+		await expect(page.getByRole('region', { name: 'Sync issues' })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Settings' }).click();
+		await page.getByLabel('Show sync issues').check();
+		await page.getByRole('button', { name: 'Close' }).click();
 		await uploadBrf(page, '_%3+4_:');
 
 		const braillePane = page.locator('#braille-text');

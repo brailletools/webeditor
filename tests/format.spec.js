@@ -8,6 +8,13 @@ async function waitForAppReady(page) {
 	await expect(output).not.toHaveValue('', { timeout: 15000 });
 }
 
+/** Turns on the sync issues list, which is hidden by default. */
+async function showSyncIssues(page) {
+	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByLabel('Show sync issues').check();
+	await page.getByRole('button', { name: 'Close' }).click();
+}
+
 const DEBOUNCE_SETTLE_MS = 600; // > sync.svelte.js's 250ms debounce, plus translation time
 
 test.describe('Second-pane format switching', () => {
@@ -83,6 +90,7 @@ test.describe('Second-pane format switching', () => {
 	}) => {
 		await page.goto('/');
 		await waitForAppReady(page);
+		await showSyncIssues(page);
 
 		const braillePane = page.locator('#braille-text');
 		const brailleBefore = await braillePane.inputValue();
@@ -179,7 +187,11 @@ test.describe('Treat each braille line as a paragraph', () => {
 		const hasParagraphBreak = async () => /\n\s*\n/.test((await secondPane.inputValue()).trim());
 		expect(await hasParagraphBreak()).toBe(false);
 
+		const settings = page.getByRole('button', { name: 'Settings' });
+		const close = page.getByRole('button', { name: 'Close' });
+		await settings.click();
 		await checkbox.check();
+		await close.click();
 		await expect.poll(hasParagraphBreak, { timeout: 15000 }).toBe(true);
 		await expect(braille).toHaveValue('HELLO\nWORLD\n'); // braille text untouched
 
@@ -193,6 +205,7 @@ test.describe('Treat each braille line as a paragraph', () => {
 		await expect.poll(hasParagraphBreak, { timeout: 15000 }).toBe(true);
 		await expect(checkbox).toBeChecked();
 
+		await settings.click();
 		await checkbox.uncheck();
 		await expect.poll(hasParagraphBreak, { timeout: 15000 }).toBe(false);
 	});
