@@ -80,7 +80,10 @@ test.describe('Accessibility', () => {
 		expect(original).toContain('3+4');
 		await latexPane.fill(original.replace('3+4', '\\frac{1}{2'));
 
-		await expect(page.getByText(/sync issue/i).first()).toBeVisible({ timeout: 5000 });
+		// A button in the list means an issue is being shown.
+		await expect(
+			page.getByRole('region', { name: 'Sync issues' }).getByRole('button').first()
+		).toBeVisible({ timeout: 5000 });
 
 		const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
 
