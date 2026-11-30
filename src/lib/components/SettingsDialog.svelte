@@ -96,6 +96,28 @@
 		</p>
 	</div>
 
+	<h3 class="text-lg font-medium mt-6 mb-2">Math that can’t be translated</h3>
+	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
+		<p>
+		If part of a Nemeth expression isn’t understood, the LaTeX or Markdown
+		side marks it with a question mark in square brackets:
+		</p>
+		<ul class="list-disc list-inside space-y-1">
+			<li>
+		<code>[?156]</code>: a braille cell that wasn’t understood (the dot numbers will match the specific braille code). A character that isn’t braille would show  the ascii code instead, such
+				as <code>[?U+0001]</code>.
+			</li>
+			<li>
+				<code>[?]</code> anything else that is wrong, such as a fraction that isn’t closed.
+			</li>
+		</ul>
+		<p>
+			You can still edit the rest of an expression holding a cell mark such as <code>[?156]</code>:
+			the cell is kept in the braille. With a <code>[?]</code> or <code>[?U+…]</code> mark, correct the
+			braille instead; edits on the LaTeX or Markdown side don’t change it while the mark remains.
+		</p>
+	</div>
+
 	<h3 class="text-lg font-medium mt-6 mb-2">BRF and BRL files</h3>
 	<p class="text-sm text-gray-600 dark:text-gray-300">
 		See the

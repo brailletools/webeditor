@@ -30,6 +30,19 @@ in Nemeth format. Try it at https://brailletools.org/
   - **Show sync issues** (debugging) — lists paragraphs and equations that are out of sync between
     the two panes.
 
+### Math that can't be translated
+
+If part of a Nemeth expression isn't understood, the LaTeX or Markdown side
+marks it:
+
+- `[?156]`: a braille cell that wasn't understood, shown where it occurs by its dot numbers (a
+  character that isn't braille shows its code, such as `[?U+0001]`).
+- `[?]` after the math: something else is wrong, such as a fraction that isn't closed.
+
+You can still edit the rest of an expression holding a cell mark such as `[?156]`: the cell is
+kept in the braille. With a `[?]` or `[?U+...]` mark, correct the braille instead; edits on the
+LaTeX or Markdown side don't change it while the mark remains.
+
 Everything runs in the browser; nothing you upload is sent to a server.
 
 ### Accessible PDFs
@@ -103,7 +116,8 @@ This project uses the following open-source libraries:
 
 ### [braille-bridge](https://github.com/brailletools/braille-bridge)
 
-The braille ⟷ LaTeX/Markdown conversion and the live-sync document model.
+The braille ⟷ LaTeX/Markdown conversion (including its own Nemeth math parser) and the
+live-sync document model.
 
 - **License**: BSD-3-Clause
 
@@ -112,13 +126,6 @@ The braille ⟷ LaTeX/Markdown conversion and the live-sync document model.
 Reads photos of embossed braille pages, running ONNX models in the browser.
 
 - **License**: BSD-3-Clause (brailleocr), MIT (onnxruntime-web)
-
-### [Abraham](https://www.desmos.com/api/v1.11/docs/abraham.html) (Desmos)
-
-Handles Nemeth to LaTeX conversion for mathematical notation.
-
-- **License**: Proprietary (Desmos API)
-- **Usage**: Converts ASCII Braille math (Nemeth) to LaTeX format
 
 ### [liblouis](https://github.com/liblouis/liblouis)
 
