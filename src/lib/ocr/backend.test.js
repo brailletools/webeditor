@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasWebGpu, loadModels, readWithFallback } from './backend.js';
 
 class Model {
@@ -13,6 +13,7 @@ const deps = (
 	/** @type {(url: string, options: Options) => Promise<unknown>} */ createSession
 ) => ({ createSession, Detector: Model, Classifier: Model });
 
+afterEach(() => vi.restoreAllMocks());
 describe('hasWebGpu', () => {
 	it('needs an adapter, not only navigator.gpu', async () => {
 		expect(await hasWebGpu({})).toBe(false);
