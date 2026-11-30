@@ -136,7 +136,7 @@ export function latexToHtml(latexContent) {
 	parse(browserLatex, { generator });
 
 	// The parse returns a DOM node tree - we need to serialize it to HTML
-	// The generator has the htmlDocument property with the full document
+	// The generator's htmlDocument() method returns the full document
 	const htmlDoc = generator.htmlDocument();
 
 	// Get the body innerHTML, but remove any duplicate content or source code annotations
