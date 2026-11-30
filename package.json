@@ -54,7 +54,7 @@
 	"dependencies": {
 		"@brailletools/braille-bridge": "file:../braille-bridge",
 		"@brailletools/brailleocr-web": "file:../brailleocr/js",
-		"latex.js": "^0.12.6",
+		"latex.js": "0.12.6",
 		"onnxruntime-web": "^1.20.1"
 	}
 }

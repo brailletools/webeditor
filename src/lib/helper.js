@@ -1,6 +1,5 @@
-/** @typedef {{ HtmlGenerator: new(opts: object) => { htmlDocument(): Document }, parse(src: string, opts: object): void }} LatexJs */
-/** @type {Window & { latexjs?: LatexJs }} */
-const win = /** @type {any} */ (window);
+// Bundled with the app (not loaded from a CDN), so the HTML view needs no third-party server.
+import { HtmlGenerator, parse } from 'latex.js';
 
 /**
  * Saves a text string as a file with the specified filename.
@@ -125,12 +124,6 @@ function removeActiveContent(root) {
  * @throws {Error} if conversion fails
  */
 export function latexToHtml(latexContent) {
-	// Get latex.js from global window (loaded via CDN in app.html)
-	// The CDN exposes it as 'latexjs' (all lowercase)
-	if (!win.latexjs) {
-		throw new Error('LaTeX.js library not loaded. Expected win.latexjs to be available.');
-	}
-
 	// Extract just the document body for browser rendering
 	// latex.js can't handle some packages, so strip them out
 	const bodyMatch = latexContent.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
@@ -139,8 +132,8 @@ export function latexToHtml(latexContent) {
 
 	// Create a new HtmlGenerator and use it to parse and generate HTML
 	// latex.js API: create generator, then parse with it
-	const generator = new win.latexjs.HtmlGenerator({ hyphenate: false });
-	win.latexjs.parse(browserLatex, { generator });
+	const generator = new HtmlGenerator({ hyphenate: false });
+	parse(browserLatex, { generator });
 
 	// The parse returns a DOM node tree - we need to serialize it to HTML
 	// The generator has the htmlDocument property with the full document

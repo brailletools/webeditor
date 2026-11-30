@@ -148,4 +148,4 @@ Provides Braille translation tables and conversion logic for various languages a
 A JavaScript LaTeX parser that generates HTML from LaTeX source code, enabling client-side rendering.
 
 - **License**: MIT
-- **Usage**: Converts LaTeX to HTML for the "Open HTML" preview
+- **Usage**: Converts LaTeX to HTML for the HTML preview; bundled with the site, not loaded from a CDN
