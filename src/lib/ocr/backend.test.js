@@ -8,7 +8,10 @@ class Model {
 	}
 }
 const urls = { detectorUrl: 'd', classifierUrl: 'c' };
-const deps = (createSession) => ({ createSession, Detector: Model, Classifier: Model });
+/** @typedef {{executionProviders: string[]}} Options */
+const deps = (
+	/** @type {(url: string, options: Options) => Promise<unknown>} */ createSession
+) => ({ createSession, Detector: Model, Classifier: Model });
 
 describe('hasWebGpu', () => {
 	it('needs an adapter, not only navigator.gpu', async () => {
@@ -21,7 +24,10 @@ describe('hasWebGpu', () => {
 
 describe('loadModels', () => {
 	it('uses the graphics chip when asked, the processor otherwise', async () => {
-		const create = vi.fn(async (url, options) => `${url}:${options.executionProviders}`);
+		const create = vi.fn(
+			async (/** @type {string} */ url, /** @type {Options} */ options) =>
+				`${url}:${options.executionProviders}`
+		);
 		expect((await loadModels(deps(create), urls, true)).backend).toBe('webgpu');
 		const cpu = await loadModels(deps(create), urls, false);
 		expect(cpu.backend).toBe('wasm');
@@ -31,7 +37,7 @@ describe('loadModels', () => {
 
 	it('falls back when a model cannot be set up on the graphics chip', async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
-		const create = async (url, options) => {
+		const create = async (/** @type {string} */ url, /** @type {Options} */ options) => {
 			if (options.executionProviders[0] === 'webgpu' && url === 'c') throw new Error('no');
 			return url;
 		};
@@ -40,11 +46,13 @@ describe('loadModels', () => {
 });
 
 describe('readWithFallback', () => {
-	const models = vi.fn(async (useGpu) => ({ backend: useGpu ? 'webgpu' : 'wasm' }));
+	const models = vi.fn(async (/** @type {boolean} */ useGpu) => ({
+		backend: useGpu ? 'webgpu' : 'wasm'
+	}));
 
 	it('tries again on the processor when reading fails on the graphics chip', async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
-		const read = async (m) => {
+		const read = async (/** @type {{backend: string}} */ m) => {
 			if (m.backend === 'webgpu') throw new Error('device lost');
 			return 'ok';
 		};

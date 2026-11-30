@@ -4,11 +4,13 @@
 /**
  * Whether this browser can run models on the graphics chip. A browser may have
  * navigator.gpu and still offer no adapter (blocked or unsupported hardware).
- * @param {{gpu?: {requestAdapter: () => Promise<unknown>}}} nav
+ * @param {object} nav - the browser's navigator
  */
 export async function hasWebGpu(nav) {
+	// the type checker's Navigator does not declare `gpu` yet
+	const { gpu } = /** @type {{gpu?: {requestAdapter: () => Promise<unknown>}}} */ (nav);
 	try {
-		return Boolean(await nav.gpu?.requestAdapter());
+		return Boolean(await gpu?.requestAdapter());
 	} catch {
 		return false;
 	}
