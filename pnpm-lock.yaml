@@ -15,7 +15,7 @@ importers:
         specifier: file:../brailleocr/js
         version: file:../brailleocr/js
       latex.js:
-        specifier: ^0.12.6
+        specifier: 0.12.6
         version: 0.12.6
       onnxruntime-web:
         specifier: ^1.20.1
