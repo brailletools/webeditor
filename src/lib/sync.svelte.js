@@ -30,6 +30,9 @@
 import { DualDocument } from '@brailletools/braille-bridge';
 
 const DEBOUNCE_MS = 250;
+// How long typing must pause before a new sync issue is shown (and so announced). Most
+// are only something half typed, such as an unclosed `$`, and are gone by then.
+export const ISSUE_DELAY_MS = 3000;
 
 export function createSyncController({ table: initialTable, translate, translateForward } = {}) {
 	let table = initialTable;
@@ -55,6 +58,7 @@ export function createSyncController({ table: initialTable, translate, translate
 	let secondRevision = 0;
 	let brailleDebounceId = null;
 	let secondDebounceId = null;
+	let issueDelayId = null;
 	let mutationChain = Promise.resolve();
 
 	// Queued because the target pane had focus when the update was ready; applied
@@ -71,8 +75,18 @@ export function createSyncController({ table: initialTable, translate, translate
 		return result;
 	}
 
-	function refreshIssues() {
-		state.issues = doc ? doc.errors : [];
+	// Publishes the document's sync issues. After an edit they wait for a pause in typing;
+	// that there are none left, or the issues of a newly loaded document, shows at once.
+	function refreshIssues({ afterEdit = false } = {}) {
+		clearTimeout(issueDelayId);
+		const issues = doc ? doc.errors : [];
+		if (!afterEdit || issues.length === 0) {
+			state.issues = issues;
+			return;
+		}
+		issueDelayId = setTimeout(() => {
+			state.issues = doc ? doc.errors : [];
+		}, ISSUE_DELAY_MS);
 	}
 
 	function writeToPane(el, value, cursor) {
@@ -262,6 +276,7 @@ export function createSyncController({ table: initialTable, translate, translate
 		const myRevision = ++brailleRevision;
 
 		clearTimeout(brailleDebounceId);
+		clearTimeout(issueDelayId); // still typing
 		brailleDebounceId = setTimeout(() => {
 			runMutation(async () => {
 				if (!doc) return;
@@ -272,7 +287,7 @@ export function createSyncController({ table: initialTable, translate, translate
 					secondText = await doc.renderMarkdown();
 					secondCursor = doc.mapCursor('brailleRange', 'markdownRange', cursor);
 				}
-				refreshIssues();
+				refreshIssues({ afterEdit: true });
 				if (myRevision !== brailleRevision) return; // superseded by newer typing in this pane
 				deliverToSecond(secondText, secondCursor);
 				publishPreview(secondText);
@@ -287,6 +302,7 @@ export function createSyncController({ table: initialTable, translate, translate
 		const format = state.format; // captured at keystroke time, not delivery time
 
 		clearTimeout(secondDebounceId);
+		clearTimeout(issueDelayId); // still typing
 		secondDebounceId = setTimeout(() => {
 			runMutation(async () => {
 				if (!doc) return;
@@ -294,7 +310,7 @@ export function createSyncController({ table: initialTable, translate, translate
 					format === 'markdown'
 						? await doc.applyMarkdownEdit(value, cursor)
 						: await doc.applyLatexEdit(value, cursor);
-				refreshIssues();
+				refreshIssues({ afterEdit: true });
 				if (myRevision !== secondRevision) return;
 				deliverToBraille(brailleText, brailleCursor);
 			});

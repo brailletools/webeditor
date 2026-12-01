@@ -173,7 +173,8 @@
 						: ''
 	);
 
-	// The sync issues list is a debugging aid, turned on in the settings dialog.
+	// The sync issues list appears whenever there is something to report. The setting keeps
+	// it on screen when there is nothing, too.
 	let showSyncIssues = $state(false);
 
 	// Photo OCR state (only used when the uploaded file(s) are images, not braille text)
@@ -713,23 +714,24 @@
 				</div>
 			</div>
 
-			{#if showSyncIssues}
-				<div class="px-4">
-					<p class="sr-only" role="status" aria-live="polite">
-						{#if sync.state.issues.length > 0}
-							{sync.state.issues.length} sync {sync.state.issues.length === 1 ? 'issue' : 'issues'} —
-							see the sync issues list below.
-						{:else}
-							No sync issues.
-						{/if}
-					</p>
+			<div class="px-4">
+				<!-- Always in the DOM so that screen readers announce changes to it. -->
+				<p class="sr-only" role="status" aria-live="polite">
+					{#if sync.state.issues.length > 0}
+						{sync.state.issues.length} sync {sync.state.issues.length === 1 ? 'issue' : 'issues'} — see
+						the sync issues list below.
+					{:else if sync.state.ready}
+						No sync issues.
+					{/if}
+				</p>
+				{#if showSyncIssues || sync.state.issues.length > 0}
 					<SyncIssues
 						issues={sync.state.issues}
 						secondPaneLabel={formatLabel}
 						onGoTo={(issue) => sync.focusNode(issue.pane, issue.range, issue.brailleRange)}
 					/>
-				</div>
-			{/if}
+				{/if}
+			</div>
 
 			<div class="p-4">
 				<h3 class="text-3xl dark:text-gray-100 mb-3">File Download</h3>

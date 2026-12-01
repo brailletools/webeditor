@@ -68,9 +68,6 @@ test.describe('Bidirectional sync', () => {
 		await uploadBrf(page, '_%3+4_:');
 		// Only once the app is ready (uploadBrf waits for that) is the page settled.
 		await expect(page.getByRole('region', { name: 'Sync issues' })).toHaveCount(0);
-		await page.getByRole('button', { name: 'Settings' }).click();
-		await page.getByLabel('Show sync issues').check();
-		await page.getByRole('button', { name: 'Close' }).click();
 
 		const braillePane = page.locator('#braille-text');
 		const latexPane = page.getByTestId('second-pane-output');
@@ -85,12 +82,9 @@ test.describe('Bidirectional sync', () => {
 		await expect(braillePane).toHaveValue(brailleBefore);
 
 		await latexPane.fill(latexBefore.replace('3+4', '\\frac{1}{2}'));
-		await expect(page.getByRole('region', { name: 'Sync issues' })).toContainText(
-			'No sync issues',
-			{
-				timeout: 5000
-			}
-		);
+		await expect(page.getByRole('region', { name: 'Sync issues' })).toHaveCount(0, {
+			timeout: 5000
+		});
 		await expect(braillePane).not.toHaveValue(brailleBefore);
 	});
 

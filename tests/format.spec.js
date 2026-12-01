@@ -98,7 +98,7 @@ test.describe('Second-pane format switching', () => {
 		await page.locator('#braille-file').setInputFiles({
 			name: 'upload.md',
 			mimeType: 'text/markdown',
-			buffer: Buffer.from('# A Heading\n\nplain paragraph')
+			buffer: Buffer.from('#### A Heading\n\nplain paragraph')
 		});
 		// Not asserting on exact braille content here: with real UEB Grade 2
 		// translation "Heading" is *contracted* (e.g. part of it collapses to
