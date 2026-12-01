@@ -116,7 +116,7 @@ test.describe('Accessibility', () => {
 		await page.locator('#braille-file').setInputFiles({
 			name: 'heading.md',
 			mimeType: 'text/markdown',
-			buffer: Buffer.from('# A Heading\n\nplain paragraph')
+			buffer: Buffer.from('#### A Heading\n\nplain paragraph')
 		});
 		await expect(braillePane).not.toHaveValue(brailleBefore, { timeout: 15000 });
 		await expect(page.locator('section[aria-label="Sync issues"] button').first()).toBeVisible();

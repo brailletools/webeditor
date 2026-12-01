@@ -117,6 +117,20 @@ function removeActiveContent(root) {
 }
 
 /**
+ * latex.js writes each list item's bullet or number as text, followed by a paragraph, and
+ * relies on its own stylesheet to place them. Without it the browser adds a second marker and
+ * puts the text on a later line, so the written marker is dropped and the paragraph unwrapped.
+ * @param {DocumentFragment} root
+ */
+function useNativeListMarkers(root) {
+	root.querySelectorAll('ul.list > li, ol.list > li').forEach((item) => {
+		item.querySelector(':scope > .itemlabel')?.remove();
+		const first = item.firstElementChild;
+		if (first?.localName === 'p') first.replaceWith(...first.childNodes);
+	});
+}
+
+/**
  * Converts a complete LaTeX document to an HTML body fragment (math as MathML) with
  * latex.js. All processing happens in the browser—no external API calls.
  * @param {string} latexContent - Complete LaTeX document (e.g. from wrapLatexDocument())
@@ -172,6 +186,8 @@ export function latexToHtml(latexContent) {
 			pre.remove();
 		}
 	});
+
+	useNativeListMarkers(htmlContainer);
 
 	removeActiveContent(htmlContainer);
 

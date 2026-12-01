@@ -10,8 +10,8 @@ in Nemeth format. Try it at https://brailletools.org/
 
 - **Two live-synced panes.** The braille pane is the source of truth; the second pane shows
   LaTeX or Markdown (switch with the format selector). Edits in either pane update the other at
-  paragraph/equation granularity, and anything that can't be synced is listed under "sync issues"
-  with a link to jump to it.
+  paragraph/equation granularity, and anything that can't be synced is listed, with the reason,
+  under "sync issues" below the panes, with a link to jump to it.
 - **Upload** `.brf` / `.brl` (braille), `.md`, `.tex` and `.docx` (converted through Pandoc,
   in your browser), or **photos of embossed braille pages** (read with OCR, entirely client-side). Photograph pages
   with the top of the page at the top. A sideways or upside-down photo reads as
@@ -27,8 +27,8 @@ in Nemeth format. Try it at https://brailletools.org/
   - **Treat each braille line as a paragraph** — off, a blank line starts a new paragraph and a single
     line break is just a wrapped line (right for hard-wrapped BRFs). Turn it on for files where every
     line is its own paragraph.
-  - **Show sync issues** (debugging) — lists paragraphs and equations that are out of sync between
-    the two panes.
+  - **Show sync issues even when there are none** — keeps the sync issues list on screen; it
+    appears by itself when something is still out of sync after you pause typing.
 
 ### Math that can't be translated
 

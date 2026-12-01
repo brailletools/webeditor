@@ -81,7 +81,7 @@
 
 	<label for="show-sync-issues" class="mt-4 flex items-center gap-2 text-sm font-medium">
 		<input id="show-sync-issues" type="checkbox" bind:checked={showSyncIssues} class="h-4 w-4" />
-		Show sync issues (debugging)
+		Show sync issues even when there are none
 	</label>
 
 	<h3 class="text-lg font-medium mt-6 mb-2">Reading photos (OCR)</h3>

@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const fromBraille = vi.fn();
 const fromMarkdown = vi.fn();
@@ -297,5 +297,60 @@ describe('sync.svelte.js overlapping loads (latest wins)', () => {
 		await toggleOn;
 		expect(sync.state.loadError).toBe('');
 		expect(sync.getDoc()?.brailleText).toBe('from-B');
+	});
+});
+
+describe('sync.svelte.js sync issues', () => {
+	const issue = { nodeId: 1, message: 'Unfinished math' };
+	const typed = { target: { value: 'x', selectionStart: 1 } };
+
+	async function loaded() {
+		const { createSyncController, ISSUE_DELAY_MS } = await import('./sync.svelte.js');
+		const sync = createSyncController({ table: 'en-ueb-g2.ctb' });
+		const doc = {
+			brailleText: 'HELLO',
+			renderLatex: async () => 'hello',
+			errors: /** @type {object[]} */ ([]),
+			applyLatexEdit: async () => ({ brailleText: 'HELLO', brailleCursor: 0 })
+		};
+		fromBraille.mockResolvedValueOnce(doc);
+		await sync.loadText('HELLO');
+		return { sync, doc, delay: ISSUE_DELAY_MS };
+	}
+
+	afterEach(() => vi.useRealTimers());
+
+	test('a new issue is shown only after typing pauses, and clears at once', async () => {
+		const { sync, doc, delay } = await loaded();
+		vi.useFakeTimers();
+
+		doc.errors = [issue];
+		sync.handleSecondInput(typed);
+		await vi.advanceTimersByTimeAsync(delay - 100);
+		expect(sync.state.issues).toEqual([]);
+		// more typing starts the wait again
+		sync.handleSecondInput(typed);
+		await vi.advanceTimersByTimeAsync(delay - 100);
+		expect(sync.state.issues).toEqual([]);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(sync.state.issues).toEqual([issue]);
+
+		doc.errors = [];
+		sync.handleSecondInput(typed);
+		await vi.advanceTimersByTimeAsync(300);
+		expect(sync.state.issues).toEqual([]);
+	});
+
+	test('an issue fixed before typing pauses is never shown', async () => {
+		const { sync, doc, delay } = await loaded();
+		vi.useFakeTimers();
+
+		doc.errors = [issue];
+		sync.handleSecondInput(typed);
+		await vi.advanceTimersByTimeAsync(1000);
+		doc.errors = [];
+		sync.handleSecondInput(typed);
+		await vi.advanceTimersByTimeAsync(delay * 2);
+		expect(sync.state.issues).toEqual([]);
 	});
 });
