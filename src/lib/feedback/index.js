@@ -30,6 +30,9 @@ export const telemetry = createTelemetry({
 			method: 'POST',
 			body,
 			headers: { 'content-type': 'text/plain' },
+			// no-cors: the collector (a Google Apps Script) answers with a redirect and no CORS
+			// headers; the data has already been written, and the answer is never read.
+			mode: 'no-cors',
 			keepalive: true,
 			credentials: 'omit',
 			referrerPolicy: 'no-referrer'

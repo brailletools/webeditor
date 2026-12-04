@@ -8,8 +8,9 @@ export const FEEDBACK_SURVEY_URL =
 	'https://docs.google.com/forms/d/e/1FAIpQLSe29SF7iRQv3hXf-hTUnF2ZtCCGvNUwXc8zevXbp6w31u4G3g/viewform';
 
 /**
- * Where usage events are posted. `null` keeps logging off: nothing leaves the browser until a
- * collector exists that stores no IP address (see the usage logging section of the checklist).
+ * Where usage events are posted: a Google Apps Script that appends allowlisted events to a Sheet
+ * and stores no IP address (see collector/README.md). `null` keeps logging off.
  * @type {string | null}
  */
-export const LOG_ENDPOINT = null;
+export const LOG_ENDPOINT =
+	'https://script.google.com/macros/s/AKfycbzUt5-jBgrsYefyFRkptz87_NZ3H0suBwwqKlMbk5r2h7xMq67Ja-pmsB9IybCPmE6i9Q/exec';
