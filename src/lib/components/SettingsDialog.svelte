@@ -93,14 +93,10 @@
 	<h3 class="text-lg font-medium mt-6 mb-2">Privacy and usage logging</h3>
 	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
 		<p>
-			To learn what to improve, brailletools can log how it is used: a random number stored in this
-			browser, how many times you visit, and rough categories such as how many braille cells a photo
-			had, which file formats you opened or saved, whether you saved the result, and how long your
-			document is and whether it has math (Nemeth). It never logs your documents, photos, file
-			names, or your address, and the random number is not linked to the feedback survey or to you.
+			To learn what to improve, may we log your usage (anonymously)? We will not log document contents or names, just features such as whether they include math and length. 
 		</p>
 		{#if telemetry.browserAsksNotToTrack}
-			<p>Your browser asks websites not to track you, so nothing is logged.</p>
+			<p>Your browser is in a non-tracknig mode, so nothing is logged.</p>
 		{/if}
 	</div>
 	<label for="usage-logging" class="mt-3 flex items-center gap-2 text-sm font-medium">
