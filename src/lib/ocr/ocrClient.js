@@ -41,13 +41,16 @@ let inFlight = false;
  * Runs the full OCR pipeline on an uploaded image file. Resolves to Unicode
  * braille text (one line per detected text line, spaces inferred), the clockwise
  * turn, in degrees, applied to the photo before reading it (0 unless asked), the side
- * of the page read ('front' unless asked), and the end of the page the light was taken
- * to come from ('top' unless asked).
+ * of the page read ('front' unless asked), the end of the page the light was taken
+ * to come from ('top' unless asked), and `health`: plain numbers about the reading (cells found,
+ * median cell width in pixels, page tilt in degrees, seconds, and what ran the models).
  * @param {File} file
  * @param {{confThreshold?: number, rotation?: 0|90|180|270, side?: 'front'|'back',
  *          light?: 'top'|'bottom', onProgress?: (stage: string) => void}} [opts]
  * @returns {Promise<{unicodeBraille: string, rotation: 0|90|180|270,
- *          side: 'front'|'back', light: 'top'|'bottom'}>}
+ *          side: 'front'|'back', light: 'top'|'bottom',
+ *          health: {cells: number, cellPx: number, tiltDegrees: number, seconds: number,
+ *                   backend: 'webgpu'|'wasm'}}>}
  */
 export function runOcr(
 	file,
@@ -76,8 +79,8 @@ export function runOcr(
 				onProgress?.(event.data.stage);
 			} else if (type === 'result') {
 				cleanup();
-				const { unicodeBraille, rotation, side, light } = event.data;
-				resolve({ unicodeBraille, rotation, side, light });
+				const { unicodeBraille, rotation, side, light, health } = event.data;
+				resolve({ unicodeBraille, rotation, side, light, health });
 			} else if (type === 'error') {
 				cleanup();
 				reject(new Error(event.data.message));

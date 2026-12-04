@@ -1,0 +1,52 @@
+// The browser's one usage log and feedback-banner rule, wired to the real storage and network.
+import { FEEDBACK_SURVEY_URL, LOG_ENDPOINT } from './config.js';
+import { createTelemetry } from './telemetry.js';
+import { createBannerRule } from './banner.js';
+
+export { FEEDBACK_SURVEY_URL };
+
+function browserStorage() {
+	try {
+		return window.localStorage;
+	} catch {
+		return null; // blocked by the browser
+	}
+}
+
+const nav = typeof navigator === 'undefined' ? {} : /** @type {any} */ (navigator);
+const asksNotToTrack = nav.globalPrivacyControl === true || nav.doNotTrack === '1';
+
+export const telemetry = createTelemetry({
+	storage: browserStorage(),
+	endpoint: LOG_ENDPOINT,
+	optedOutByBrowser: asksNotToTrack,
+	newId: () => crypto.randomUUID(),
+	send: (body, ending) => {
+		const url = /** @type {string} */ (LOG_ENDPOINT);
+		// As the page closes, an ordinary request may be cut off; a beacon is made for this.
+		if (ending && nav.sendBeacon?.(url, new Blob([body], { type: 'text/plain' }))) return;
+		// text/plain keeps this a simple request (no pre-flight); nothing identifying is attached.
+		fetch(url, {
+			method: 'POST',
+			body,
+			headers: { 'content-type': 'text/plain' },
+			keepalive: true,
+			credentials: 'omit',
+			referrerPolicy: 'no-referrer'
+		}).catch(() => {});
+	}
+});
+
+// Whatever is waiting goes out when the tab is hidden (switching away, or the page going to the
+// background). Closing the page is handled by the page itself, which logs the last outcome first.
+if (typeof document !== 'undefined') {
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'hidden') telemetry.flush();
+	});
+}
+
+export const bannerRule = createBannerRule({
+	storage: browserStorage(),
+	now: () => Date.now(),
+	random: () => Math.random()
+});
