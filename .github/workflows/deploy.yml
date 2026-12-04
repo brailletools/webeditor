@@ -24,7 +24,7 @@ jobs:
             echo "::error::Tag '$TAG' is not vMAJOR.MINOR.PATCH, so it is not deployed."
             exit 1
           fi
-          PKG_VERSION=$(node -p "require('./package.json').version")
+          PKG_VERSION=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
           if [ "v$PKG_VERSION" != "$TAG" ]; then
             echo "::error::Tag '$TAG' does not match package.json version '$PKG_VERSION', so it is not deployed (the footer shows package.json's version)."
             exit 1
