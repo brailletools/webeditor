@@ -12,6 +12,7 @@
 	import {
 		configure,
 		whenReady,
+		tokens,
 		braille2Ascii,
 		convertText,
 		convertFromBinaryFormat,
@@ -22,6 +23,19 @@
 	import SyncIssues from '$lib/components/SyncIssues.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
 	import HtmlPreview from '$lib/components/HtmlPreview.svelte';
+	import FeedbackBanner from '$lib/feedback/FeedbackBanner.svelte';
+	import { telemetry, bannerRule } from '$lib/feedback/index.js';
+	import {
+		cellsDetectedBucket,
+		cellSizeBucket,
+		tiltBucket,
+		latencyBucket,
+		retryBucket,
+		togglesUsed,
+		sessionLengthBucket,
+		lengthBucket,
+		countBucket
+	} from '$lib/feedback/buckets.js';
 
 	import { base } from '$app/paths';
 
@@ -258,6 +272,19 @@
 				ocrStage = stage;
 			}
 		});
+		ocrReadings += 1;
+		sessionReadings += 1;
+		ocrAwaitingOutcome = true;
+		const { health } = result;
+		telemetry.log('ocr', {
+			cells_detected_bucket: cellsDetectedBucket(health.cells),
+			cell_size_bucket: cellSizeBucket(health.cellPx),
+			tilt_bucket: tiltBucket(health.tiltDegrees),
+			ocr_retry_in_session: retryBucket(ocrReadings),
+			toggles_used: togglesUsed(result),
+			ocr_backend: health.backend,
+			latency_bucket: latencyBucket(health.seconds)
+		});
 		return {
 			file,
 			rotation: result.rotation,
@@ -305,6 +332,7 @@
 		}
 
 		const page = ocrPages[index];
+		logOutcome('rescanned');
 		ocrError = '';
 		ocrSummary = '';
 		ocrLoading = true;
@@ -325,6 +353,149 @@
 			button.focus();
 		}
 	}
+
+	// Usage logging and the feedback invitation (see src/lib/feedback/). Only coarse categories are
+	// logged, never text, photos or file names, and nothing is sent until a collector is set.
+	let feedbackVisible = $state(false);
+	let ocrReadings = 0; // photo readings so far this visit
+	let ocrAwaitingOutcome = false; // a photo was read and nothing has happened to it yet
+
+	const gradeOfTable = { 'en-ueb-g1.ctb': '1', 'en-ueb-g2.ctb': '2', 'en-ueb-math.ctb': 'math' };
+
+	/** @param {'exported_as_is'|'edited_then_exported'|'rescanned'|'abandoned'} outcome */
+	function logOutcome(outcome) {
+		if (!ocrAwaitingOutcome) return;
+		ocrAwaitingOutcome = false;
+		telemetry.log('outcome', { post_ocr_outcome: outcome });
+	}
+
+	// What the document looks like, as coarse categories: how long it is, how many paragraphs and
+	// how many Nemeth equations. Nothing from the text itself.
+	/** @param {'loaded'|'exported'} when */
+	function logDocument(when) {
+		const nodes = sync.getDoc()?.topLevelNodes ?? [];
+		const equations = nodes.filter((n) => n.token === tokens.EQUATION).length;
+		if (equations > 0) sessionNemeth = true;
+		telemetry.log('document', {
+			doc_when: when,
+			doc_length_bucket: lengthBucket(brailleEl?.value.length ?? 0),
+			doc_paragraphs_bucket: countBucket(nodes.length - equations),
+			doc_equations_bucket: countBucket(equations),
+			uses_nemeth: equations > 0 ? 'yes' : 'no'
+		});
+	}
+
+	// What this visit has done, for the one summary logged when it ends.
+	let sessionImports = 0;
+	let sessionExports = 0;
+	let sessionReadings = 0;
+	let sessionNemeth = false;
+
+	/** @param {'brf'|'tex'|'md'|'html'|'docx'|'ocr'} format */
+	function logImport(format) {
+		sessionImports += 1;
+		telemetry.log('import', { import_format: format });
+		logDocument('loaded');
+	}
+
+	// Called once a file has been saved: log it, and now and then invite feedback.
+	/** @param {'tex'|'md'|'html'|'docx'} format */
+	function finishExport(format) {
+		sessionExports += 1;
+		telemetry.log('export', {
+			export_format: format,
+			grade: gradeOfTable[/** @type {keyof typeof gradeOfTable} */ (selectedTable)]
+		});
+		logOutcome(
+			brailleEl && brailleEl.value !== ocrLoadedBraille ? 'edited_then_exported' : 'exported_as_is'
+		);
+		logDocument('exported');
+	}
+
+	// The invitation does not depend on any one action: a person may copy their result out of the
+	// page and never save a file. After 3 minutes of use in all (this visit counts), a visit that
+	// has lasted more than 30 seconds may show it (src/lib/feedback/banner.js). Time counts only while the
+	// page is in view.
+	const TICK_SECONDS = 5;
+
+	// Once the invitation is due it waits for a clean break in what the person is doing, so it
+	// never appears mid-sentence or mid-task. A break is: focus moving out of the text panes (to a
+	// button or link), coming back to the tab, or 20 seconds with no typing, key or click. It also
+	// waits while something is loading or a dialog is open.
+	const IDLE_SECONDS = 20;
+	let feedbackDue = false;
+	let lastActivity = Date.now();
+
+	function showFeedbackIfClear() {
+		if (!feedbackDue) return;
+		const busy =
+			ocrLoading ||
+			pandocLoading ||
+			htmlLoading ||
+			latexDownloadLoading ||
+			markdownDownloadLoading ||
+			wordDownloadLoading;
+		if (busy || document.querySelector('dialog[open]')) return;
+		feedbackDue = false;
+		feedbackVisible = true;
+		bannerRule.shown();
+	}
+
+	$effect(() => {
+		const timer = setInterval(() => {
+			if (document.visibilityState !== 'visible') return;
+			bannerRule.addActiveSeconds(TICK_SECONDS);
+			if (!feedbackVisible && !feedbackDue && bannerRule.offer()) feedbackDue = true;
+			if (Date.now() - lastActivity > IDLE_SECONDS * 1000) showFeedbackIfClear();
+		}, TICK_SECONDS * 1000);
+		const active = () => (lastActivity = Date.now());
+		const onFocusIn = (/** @type {FocusEvent} */ event) => {
+			active();
+			if (!(event.target instanceof HTMLTextAreaElement)) showFeedbackIfClear();
+		};
+		const onVisible = () => {
+			if (document.visibilityState === 'visible') showFeedbackIfClear();
+		};
+		document.addEventListener('focusin', onFocusIn);
+		document.addEventListener('visibilitychange', onVisible);
+		for (const type of ['keydown', 'input', 'pointerdown']) document.addEventListener(type, active);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('focusin', onFocusIn);
+			document.removeEventListener('visibilitychange', onVisible);
+			for (const type of ['keydown', 'input', 'pointerdown']) {
+				document.removeEventListener(type, active);
+			}
+		};
+	});
+
+	async function dismissFeedback() {
+		bannerRule.dismiss();
+		feedbackVisible = false;
+		// The banner (and the control that was pressed) is gone, so put focus on its neighbour.
+		await tick();
+		document.getElementById('latex-download')?.focus();
+	}
+
+	// Closing the page with a photo read and nothing done with it counts as abandoning it.
+	$effect(() => {
+		const onHide = () => {
+			logOutcome('abandoned');
+			telemetry.log('session', {
+				session_length_bucket: sessionLengthBucket(bannerRule.sessionSeconds()),
+				ocr_readings_bucket: countBucket(sessionReadings),
+				imports_bucket: countBucket(sessionImports),
+				exports_bucket: countBucket(sessionExports),
+				uses_nemeth: sessionNemeth ? 'yes' : 'no'
+			});
+			// the page may come back from the browser's cache: start a new summary
+			sessionImports = sessionExports = sessionReadings = 0;
+			sessionNemeth = false;
+			telemetry.flush({ ending: true });
+		};
+		window.addEventListener('pagehide', onHide);
+		return () => window.removeEventListener('pagehide', onHide);
+	});
 
 	// Pandoc conversion state (.tex/.docx uploads only -- .md needs no Pandoc
 	// step, see loadMarkdownFile() below). First use pays pandoc-wasm's ~56MB
@@ -461,24 +632,28 @@
 			// loadText() catches its own failures and surfaces them via
 			// sync.state.loadError rather than rejecting (see sync.svelte.js).
 			await loadBrailleFile(textFile);
+			if (!sync.state.loadError) logImport('brf');
 			return;
 		}
 
 		const markdownFile = files.find(isMarkdownFile);
 		if (markdownFile) {
 			await loadMarkdownFile(markdownFile);
+			if (!sync.state.loadError) logImport('md');
 			return;
 		}
 
 		const latexFile = files.find(isLatexFile);
 		if (latexFile) {
 			await loadViaPandoc(latexFile, 'latex');
+			if (!sync.state.loadError) logImport('tex');
 			return;
 		}
 
 		const wordFile = files.find(isWordFile);
 		if (wordFile) {
 			await loadViaPandoc(wordFile, 'docx');
+			if (!sync.state.loadError) logImport('docx');
 			return;
 		}
 
@@ -489,6 +664,7 @@
 		ocrError = '';
 		ocrStage = '';
 		ocrPageProgress = '';
+		logOutcome('rescanned'); // new photos replace ones that were read before
 		ocrLoading = true;
 		try {
 			const pages = [];
@@ -498,6 +674,7 @@
 			}
 			if (await loadOcrPages(pages)) {
 				ocrSummary = pages.map((p) => `${p.file.name} ${describePage(p)}.`).join(' ');
+				logImport('ocr');
 				filename = stripExtension(photos[0].name) + '.tex';
 			}
 		} catch (err) {
@@ -755,6 +932,7 @@
 										console.warn('[download] Wrapped LaTeX document may be incomplete');
 									}
 									downloadText(complete, withExtension(filename, '.tex'));
+									finishExport('tex');
 								} finally {
 									latexDownloadLoading = false;
 								}
@@ -775,6 +953,7 @@
 								try {
 									const markdown = (await sync.getDoc()?.renderMarkdown()) ?? '';
 									downloadText(markdown, withExtension(filename, '.md'));
+									finishExport('md');
 								} finally {
 									markdownDownloadLoading = false;
 								}
@@ -797,6 +976,7 @@
 									const markdown = (await sync.getDoc()?.renderMarkdown()) ?? '';
 									const docxBlob = await convertToBinaryFormat(markdown, 'markdown', 'docx');
 									downloadBlob(docxBlob, withExtension(filename, '.docx'));
+									finishExport('docx');
 								} catch (err) {
 									wordDownloadError = err?.message ?? 'Word conversion failed.';
 								} finally {
@@ -822,6 +1002,7 @@
 										title: stripExtension(filename)
 									});
 									await compileToHTML(complete);
+									finishExport('html');
 								} catch (err) {
 									htmlError = err?.message ?? 'HTML conversion failed.';
 								} finally {
@@ -850,6 +1031,7 @@
 					</p>
 				{/if}
 			</div>
+			<FeedbackBanner visible={feedbackVisible} onDismiss={dismissFeedback} />
 			<footer class="mt-4 px-4 text-sm text-gray-500 dark:text-gray-300">
 				<a
 					href="https://github.com/brailletools/webeditor/issues"

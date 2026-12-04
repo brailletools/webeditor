@@ -11,7 +11,8 @@ import {
 	CellClassifier,
 	readPage,
 	layoutCellsIntoLines,
-	layoutToUnicodeBraille
+	layoutToUnicodeBraille,
+	estimateSkew
 } from '@brailletools/brailleocr-web';
 import { decodeImageToRgbHwc } from './imageDecode.js';
 import { hasWebGpu, loadModels, readWithFallback } from './backend.js';
@@ -112,12 +113,26 @@ self.onmessage = async (event) => {
 		const lines = layoutCellsIntoLines(cells);
 		const unicodeBraille = layoutToUnicodeBraille(lines);
 
+		// How the reading went, as plain numbers. The page turns them into coarse buckets before
+		// anything is logged (src/lib/feedback/buckets.js); the numbers themselves stay here.
+		const widths = cells
+			.map((/** @type {{w: number}} */ c) => c.w)
+			.sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
+		const health = {
+			cells: cells.length,
+			cellPx: widths.length ? widths[Math.floor(widths.length / 2)] : 0,
+			tiltDegrees: cells.length ? (estimateSkew(cells) * 180) / Math.PI : 0,
+			seconds: (performance.now() - started) / 1000,
+			backend
+		};
+
 		self.postMessage({
 			type: 'result',
 			unicodeBraille,
 			rotation: page.rotation,
 			side: page.side,
-			light: page.light
+			light: page.light,
+			health
 		});
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);

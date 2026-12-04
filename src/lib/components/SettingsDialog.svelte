@@ -17,8 +17,14 @@
 		showSyncIssues = $bindable(false)
 	} = $props();
 
+	import { telemetry } from '$lib/feedback/index.js';
+
 	/** @type {HTMLDialogElement | undefined} */
 	let dialog = $state();
+
+	// Usage logging: on unless turned off here or the browser asks not to be tracked.
+	let logging = $state(telemetry.isSettingOn());
+	let idResetMessage = $state('');
 </script>
 
 <button
@@ -83,6 +89,45 @@
 		<input id="show-sync-issues" type="checkbox" bind:checked={showSyncIssues} class="h-4 w-4" />
 		Show sync issues even when there are none
 	</label>
+
+	<h3 class="text-lg font-medium mt-6 mb-2">Privacy and usage logging</h3>
+	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
+		<p>
+			To learn what to improve, brailletools can log how it is used: a random number stored in this
+			browser, how many times you visit, and rough categories such as how many braille cells a photo
+			had, which file formats you opened or saved, whether you saved the result, and how long your
+			document is and whether it has math (Nemeth). It never logs your documents, photos, file
+			names, or your address, and the random number is not linked to the feedback survey or to you.
+		</p>
+		{#if telemetry.browserAsksNotToTrack}
+			<p>Your browser asks websites not to track you, so nothing is logged.</p>
+		{/if}
+	</div>
+	<label for="usage-logging" class="mt-3 flex items-center gap-2 text-sm font-medium">
+		<input
+			id="usage-logging"
+			type="checkbox"
+			bind:checked={logging}
+			onchange={() => telemetry.setEnabled(logging)}
+			disabled={telemetry.browserAsksNotToTrack}
+			class="h-4 w-4"
+		/>
+		Log anonymous usage categories
+	</label>
+	<button
+		type="button"
+		id="reset-log-id"
+		onclick={() => {
+			telemetry.resetId();
+			idResetMessage = 'The random number was replaced. New use will not be linked to the old.';
+		}}
+		class="mt-3 px-3 py-1 text-sm rounded border border-gray-300 bg-gray-50 text-gray-900 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:hover:bg-gray-800"
+	>
+		Reset the random number
+	</button>
+	<p class="mt-1 text-sm text-gray-600 dark:text-gray-300" role="status" aria-live="polite">
+		{idResetMessage}
+	</p>
 
 	<h3 class="text-lg font-medium mt-6 mb-2">Reading photos (OCR)</h3>
 	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
