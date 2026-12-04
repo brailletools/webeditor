@@ -93,7 +93,8 @@
 	<h3 class="text-lg font-medium mt-6 mb-2">Privacy and usage logging</h3>
 	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
 		<p>
-			To learn what to improve, may we log your usage (anonymously)? We will not log document contents or names, just features such as whether they include math and length. 
+			To learn what to improve, may we log your usage (anonymously)? We will not log document
+			contents or names, just features such as whether they include math and length.
 		</p>
 		{#if telemetry.browserAsksNotToTrack}
 			<p>Your browser is in a non-tracknig mode, so nothing is logged.</p>

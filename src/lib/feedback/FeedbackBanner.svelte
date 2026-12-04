@@ -15,9 +15,7 @@
 		aria-label="Feedback"
 		class="mx-4 mb-2 flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-gray-900 dark:border-blue-800 dark:bg-gray-950 dark:text-gray-100"
 	>
-		<p class="flex-1">
-			Please tell us how about your use of brailletools so we can improve it.
-		</p>
+		<p class="flex-1">Please tell us how about your use of brailletools so we can improve it.</p>
 		<!-- The address is used exactly as written: no id or any other value is added to it. -->
 		<a
 			href={FEEDBACK_SURVEY_URL}
