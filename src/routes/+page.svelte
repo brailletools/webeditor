@@ -187,8 +187,7 @@
 						: ''
 	);
 
-	// The sync issues list appears whenever there is something to report. The setting keeps
-	// it on screen when there is nothing, too.
+	// The sync issues list appears whenever there is something to report.
 
 	// Photo OCR state (only used when the uploaded file(s) are images, not braille text)
 	let ocrLoading = $state(false);
