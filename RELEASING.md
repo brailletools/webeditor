@@ -27,7 +27,7 @@ latest tag; it never bumps the pin for you, so you can test the new release firs
 ## Cutting a release
 
 1. In a PR, bump `version` in `package.json` (pre-1.0: bump the minor for features, the patch for
-   fixes) and merge it.
+   fixes), add that version's entry to `CHANGELOG.md`, and merge it.
 2. Tag the merge commit — the tag **must equal `v` + the `package.json` version**:
 
    ```bash
