@@ -14,7 +14,7 @@
 		loadError = '',
 		linesAreParagraphs = false,
 		onLinesAreParagraphsChange,
-		showSyncIssues = $bindable(false)
+		onTellUs
 	} = $props();
 
 	import { telemetry } from '$lib/feedback/index.js';
@@ -85,11 +85,6 @@
 		Off: a blank line starts a new paragraph. On: every line is its own paragraph.
 	</p>
 
-	<label for="show-sync-issues" class="mt-4 flex items-center gap-2 text-sm font-medium">
-		<input id="show-sync-issues" type="checkbox" bind:checked={showSyncIssues} class="h-4 w-4" />
-		Show sync issues even when there are none
-	</label>
-
 	<h3 class="text-lg font-medium mt-6 mb-2">Privacy and usage logging</h3>
 	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
 		<p>
@@ -116,15 +111,28 @@
 		id="reset-log-id"
 		onclick={() => {
 			telemetry.resetId();
-			idResetMessage = 'The random number was replaced. New use will not be linked to the old.';
+			idResetMessage = 'The log was reset. New use will not be linked to your earlier use.';
 		}}
 		class="mt-3 px-3 py-1 text-sm rounded border border-gray-300 bg-gray-50 text-gray-900 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:hover:bg-gray-800"
 	>
-		Reset the random number
+		Reset log
 	</button>
 	<p class="mt-1 text-sm text-gray-600 dark:text-gray-300" role="status" aria-live="polite">
 		{idResetMessage}
 	</p>
+
+	<button
+		type="button"
+		id="tell-us"
+		aria-keyshortcuts="Control+Alt+F"
+		onclick={() => {
+			dialog?.close();
+			onTellUs?.();
+		}}
+		class="mt-4 px-3 py-1 text-sm rounded border border-gray-300 bg-gray-50 text-gray-900 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:hover:bg-gray-800"
+	>
+		Tell us how you use this tool (Ctrl+Alt+F)
+	</button>
 
 	<h3 class="text-lg font-medium mt-6 mb-2">Reading photos (OCR)</h3>
 	<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">

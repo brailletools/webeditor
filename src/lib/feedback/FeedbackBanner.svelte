@@ -18,6 +18,7 @@
 		<p class="flex-1">Please tell us about your use of brailletools so we can improve it.</p>
 		<!-- The address is used exactly as written: no id or any other value is added to it. -->
 		<a
+			id="feedback-link"
 			href={FEEDBACK_SURVEY_URL}
 			target="_blank"
 			rel="noopener noreferrer"
