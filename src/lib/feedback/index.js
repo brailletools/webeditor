@@ -23,6 +23,8 @@ export const telemetry = createTelemetry({
 	newId: () => crypto.randomUUID(),
 	send: (body, ending) => {
 		const url = /** @type {string} */ (LOG_ENDPOINT);
+		if (import.meta.env.DEV)
+			console.info('[usage log] sending', ending ? '(page closing)' : '', body);
 		// As the page closes, an ordinary request may be cut off; a beacon is made for this.
 		if (ending && nav.sendBeacon?.(url, new Blob([body], { type: 'text/plain' }))) return;
 		// text/plain keeps this a simple request (no pre-flight); nothing identifying is attached.
@@ -36,9 +38,21 @@ export const telemetry = createTelemetry({
 			keepalive: true,
 			credentials: 'omit',
 			referrerPolicy: 'no-referrer'
-		}).catch(() => {});
+		})
+			.then(() => import.meta.env.DEV && console.info('[usage log] request sent'))
+			.catch((error) => import.meta.env.DEV && console.info('[usage log] failed', error));
 	}
 });
+
+// Local development only: say what happens to each event, so a missing row can be explained.
+if (import.meta.env.DEV) {
+	const log = telemetry.log;
+	telemetry.log = (event, fields) => {
+		const queued = log(event, fields);
+		console.info('[usage log]', queued ? 'queued' : 'NOT queued (off or invalid)', event, fields);
+		return queued;
+	};
+}
 
 // Whatever is waiting goes out when the tab is hidden (switching away, or the page going to the
 // background). Closing the page is handled by the page itself, which logs the last outcome first.

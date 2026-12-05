@@ -45,6 +45,38 @@ describe('rowsFromBody', () => {
 		});
 	});
 
+	it('keeps a document id only if it is a uuid', () => {
+		const doc = '223e4567-e89b-42d3-a456-426614174111';
+		const rows = script.rowsFromBody(
+			body({
+				events: [
+					{ event: 'export', fields: { doc_id: doc, grade: '1' } },
+					{ event: 'export', fields: { doc_id: 'my-thesis.brf', grade: '1' } }
+				]
+			}),
+			NOW
+		);
+		const column = script.header().indexOf('doc_id');
+		expect(rows[0][column]).toBe(doc);
+		expect(rows[1][column]).toBe('');
+	});
+
+	it('follows the columns of an older sheet, so new fields never shift old ones', () => {
+		const old = script.header().filter((/** @type {string} */ h) => h !== 'doc_id');
+		const columns = old.concat(['doc_id']);
+		const doc = '223e4567-e89b-42d3-a456-426614174111';
+		const rows = script.rowsFromBody(
+			body({
+				events: [{ event: 'export', fields: { doc_id: doc, export_format: 'tex', grade: '2' } }]
+			}),
+			NOW,
+			columns
+		);
+		expect(rows[0][columns.indexOf('doc_id')]).toBe(doc);
+		expect(rows[0][columns.indexOf('export_format')]).toBe('tex');
+		expect(rows[0]).toHaveLength(columns.length);
+	});
+
 	it('joins list fields in sorted order', () => {
 		const rows = script.rowsFromBody(
 			body({

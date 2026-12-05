@@ -31,15 +31,17 @@ const ALLOWED = {
 	outcome: {
 		post_ocr_outcome: ['exported_as_is', 'edited_then_exported', 'rescanned', 'abandoned']
 	},
-	import: { import_format: ['brf', 'tex', 'md', 'html', 'docx', 'ocr'] },
+	import: { doc_id: 'uuid', import_format: ['brf', 'tex', 'md', 'html', 'docx', 'ocr'] },
 	document: {
-		doc_when: ['loaded', 'exported'],
+		doc_id: 'uuid',
+		doc_when: ['loaded', 'exported', 'edited'],
 		doc_length_bucket: ['0', '1-200', '201-2000', '2001-20000', '20000+'],
 		doc_paragraphs_bucket: ['0', '1-5', '6-20', '21+'],
 		doc_equations_bucket: ['0', '1-5', '6-20', '21+'],
 		uses_nemeth: ['yes', 'no']
 	},
 	export: {
+		doc_id: 'uuid',
 		export_format: ['brf', 'tex', 'md', 'html', 'docx', 'ocr'],
 		grade: ['1', '2', 'math']
 	}
@@ -66,11 +68,13 @@ function header() {
 
 /**
  * Turns the text the browser posted into sheet rows, or [] if it is not a valid batch.
+ * Each row follows `columns` (the sheet's header row; the default is a new sheet's).
  * @param {string} text
  * @param {Date} now
+ * @param {string[]} [columns]
  * @returns {string[][]}
  */
-function rowsFromBody(text, now) {
+function rowsFromBody(text, now, columns) {
 	if (typeof text !== 'string' || text.length > MAX_BODY_CHARS) return [];
 	let batch;
 	try {
@@ -84,7 +88,7 @@ function rowsFromBody(text, now) {
 	if (!Number.isInteger(batch.visit) || batch.visit < 0 || batch.visit > 1000000) return [];
 	if (!Array.isArray(batch.events)) return [];
 
-	const columns = fieldNames();
+	const fieldColumns = (columns || header()).slice(4);
 	const rows = [];
 	for (const item of batch.events.slice(0, MAX_EVENTS)) {
 		const schema =
@@ -96,7 +100,9 @@ function rowsFromBody(text, now) {
 		for (const name of Object.keys(schema)) {
 			const allowed = schema[name];
 			const value = item.fields[name];
-			if (Array.isArray(allowed)) {
+			if (allowed === 'uuid') {
+				if (typeof value === 'string' && ID_PATTERN.test(value)) cells[name] = value;
+			} else if (Array.isArray(allowed)) {
 				if (typeof value === 'string' && allowed.includes(value)) cells[name] = value;
 			} else if (Array.isArray(value) && value.every((x) => allowed.subsetOf.includes(x))) {
 				cells[name] = Array.from(new Set(value)).sort().join('|');
@@ -105,7 +111,7 @@ function rowsFromBody(text, now) {
 		if (!Object.keys(cells).length) continue;
 		rows.push(
 			[now.toISOString(), batch.id, String(batch.visit), item.event].concat(
-				columns.map((name) => (name in cells ? cells[name] : ''))
+				fieldColumns.map((name) => (name in cells ? cells[name] : ''))
 			)
 		);
 	}
@@ -116,18 +122,38 @@ function sheet() {
 	const book = SpreadsheetApp.getActiveSpreadsheet();
 	let tab = book.getSheetByName(SHEET_NAME);
 	if (!tab) tab = book.insertSheet(SHEET_NAME);
-	if (tab.getLastRow() === 0) tab.appendRow(header());
 	return tab;
+}
+
+/**
+ * The sheet's columns. A new sheet gets the full header. An older sheet keeps the columns it has,
+ * and any field added since is appended at the end, so existing columns never move.
+ * @param {*} tab
+ * @returns {string[]}
+ */
+function columnsOf(tab) {
+	if (tab.getLastRow() === 0) {
+		const names = header();
+		tab.appendRow(names);
+		return names;
+	}
+	const names = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0].map(String);
+	const missing = header().filter((name) => !names.includes(name));
+	if (missing.length) {
+		tab.getRange(1, names.length + 1, 1, missing.length).setValues([missing]);
+	}
+	return names.concat(missing);
 }
 
 /** The web app's entry point for POST requests. The browser never reads the answer. */
 function doPost(e) {
-	const rows = rowsFromBody(e && e.postData ? e.postData.contents : '', new Date());
-	if (rows.length) {
+	const text = e && e.postData ? e.postData.contents : '';
+	if (rowsFromBody(text, new Date()).length) {
 		const lock = LockService.getScriptLock();
 		lock.waitLock(10000);
 		try {
 			const tab = sheet();
+			const rows = rowsFromBody(text, new Date(), columnsOf(tab));
 			tab.getRange(tab.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
 		} finally {
 			lock.releaseLock();

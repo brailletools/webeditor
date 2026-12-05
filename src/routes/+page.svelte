@@ -23,7 +23,8 @@
 	import SyncIssues from '$lib/components/SyncIssues.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
 	import HtmlPreview from '$lib/components/HtmlPreview.svelte';
-	import FeedbackBanner from '$lib/feedback/FeedbackBanner.svelte';
+	import { isCtrlAltShortcut } from '$lib/shortcut.js';
+	import FeedbackDialog from '$lib/feedback/FeedbackDialog.svelte';
 	import { telemetry, bannerRule } from '$lib/feedback/index.js';
 	import {
 		cellsDetectedBucket,
@@ -142,7 +143,7 @@
 	// NVDA-focused audience.
 	/** @param {KeyboardEvent} event @param {'braille' | 'second'} fromPane */
 	function handleJumpShortcut(event, fromPane) {
-		if (!event.ctrlKey || !event.altKey || event.key.toLowerCase() !== 'j') return;
+		if (!isCtrlAltShortcut(event, 'j')) return;
 		event.preventDefault();
 		// The HTML view has no text cursor to map to, so just move between the panes.
 		if (selectedFormat === 'html') {
@@ -355,6 +356,8 @@
 	// Usage logging and the feedback invitation (see src/lib/feedback/). Only coarse categories are
 	// logged, never text, photos or file names, and nothing is sent until a collector is set.
 	let feedbackVisible = $state(false);
+	// Shown on its own (by the rule), not asked for: closes itself if it is left alone.
+	let feedbackAutomatic = $state(false);
 	let ocrReadings = 0; // photo readings so far this visit
 	let ocrAwaitingOutcome = false; // a photo was read and nothing has happened to it yet
 
@@ -369,18 +372,32 @@
 
 	// What the document looks like, as coarse categories: how long it is, how many paragraphs and
 	// how many Nemeth equations. Nothing from the text itself.
-	/** @param {'loaded'|'exported'} when */
+	/** @param {'loaded'|'exported'|'edited'} when */
 	function logDocument(when) {
 		const nodes = sync.getDoc()?.topLevelNodes ?? [];
 		const equations = nodes.filter((n) => n.token === tokens.EQUATION).length;
 		if (equations > 0) sessionNemeth = true;
 		telemetry.log('document', {
+			doc_id: docId,
 			doc_when: when,
 			doc_length_bucket: lengthBucket(brailleEl?.value.length ?? 0),
 			doc_paragraphs_bucket: countBucket(nodes.length - equations),
 			doc_equations_bucket: countBucket(equations),
 			uses_nemeth: equations > 0 ? 'yes' : 'no'
 		});
+	}
+
+	// Random id of the document being worked on, so the rows about one document can be told apart
+	// from another's. Made when a document is loaded; the sample document at start has one too.
+	let docId = crypto.randomUUID();
+
+	// Typing is logged as one 'edited' document event each time it pauses for 10 seconds, not for
+	// every keystroke; the event holds the same coarse categories as 'loaded' and 'exported'.
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let editTimer;
+	function noteEdit() {
+		clearTimeout(editTimer);
+		editTimer = setTimeout(() => logDocument('edited'), 10_000);
 	}
 
 	// What this visit has done, for the one summary logged when it ends.
@@ -392,7 +409,8 @@
 	/** @param {'brf'|'tex'|'md'|'html'|'docx'|'ocr'} format */
 	function logImport(format) {
 		sessionImports += 1;
-		telemetry.log('import', { import_format: format });
+		docId = crypto.randomUUID(); // a new document: new random id, never derived from its name or text
+		telemetry.log('import', { doc_id: docId, import_format: format });
 		logDocument('loaded');
 	}
 
@@ -401,6 +419,7 @@
 	function finishExport(format) {
 		sessionExports += 1;
 		telemetry.log('export', {
+			doc_id: docId,
 			export_format: format,
 			grade: gradeOfTable[/** @type {keyof typeof gradeOfTable} */ (selectedTable)]
 		});
@@ -435,6 +454,7 @@
 			wordDownloadLoading;
 		if (busy || document.querySelector('dialog[open]')) return;
 		feedbackDue = false;
+		feedbackAutomatic = true;
 		feedbackVisible = true;
 		bannerRule.shown();
 	}
@@ -457,7 +477,7 @@
 		// Ctrl+Alt+F asks for the survey from anywhere (a modifier pair, not a bare key, so it
 		// stays clear of NVDA's own commands; see handleJumpShortcut).
 		const onShortcut = (/** @type {KeyboardEvent} */ event) => {
-			if (!event.ctrlKey || !event.altKey || event.key.toLowerCase() !== 'f') return;
+			if (!isCtrlAltShortcut(event, 'f')) return;
 			if (document.querySelector('dialog[open]')) return;
 			event.preventDefault();
 			requestFeedback();
@@ -477,21 +497,29 @@
 		};
 	});
 
-	// The person asked for the survey (Settings), so show the invitation now and move focus to its
-	// link. This does not count as the banner having been offered by chance.
-	async function requestFeedback() {
+	// The person asked for the survey (Settings or Ctrl+Alt+F), so show the invitation now, and
+	// leave it open until they answer. It does not count as having been offered by chance.
+	function requestFeedback() {
 		feedbackDue = false;
+		feedbackAutomatic = false;
 		feedbackVisible = true;
-		await tick();
-		document.getElementById('feedback-link')?.focus();
 	}
 
-	async function dismissFeedback() {
-		bannerRule.dismiss();
+	// "Not now", Escape, or left alone: just close. It may be offered again, later.
+	function closeFeedback() {
 		feedbackVisible = false;
-		// The banner (and the control that was pressed) is gone, so put focus on its neighbour.
-		await tick();
-		document.getElementById('latex-download')?.focus();
+	}
+
+	// "Don't ask again": the invitation no longer appears by itself. Settings and Ctrl+Alt+F still open it.
+	function neverAskAgain() {
+		bannerRule.declineForever();
+		feedbackVisible = false;
+	}
+
+	// The survey link was followed (it opens in a new tab): do not offer it again.
+	function surveyOpened() {
+		bannerRule.surveyOpened();
+		feedbackVisible = false;
 	}
 
 	// Closing the page with a photo read and nothing done with it counts as abandoning it.
@@ -853,7 +881,10 @@
 						id="braille-text"
 						bind:this={brailleEl}
 						disabled={!sync.state.ready}
-						oninput={sync.handleBrailleInput}
+						oninput={(e) => {
+							sync.handleBrailleInput(e);
+							noteEdit();
+						}}
 						onblur={sync.handleBrailleBlur}
 						onkeydown={(e) => handleJumpShortcut(e, 'braille')}
 						class="font-mono bg-gray-900 text-gray-100 rounded-lg p-2.5 whitespace-pre w-full h-96 resize-none overflow-y-auto disabled:opacity-50"
@@ -898,7 +929,10 @@
 						bind:this={secondEl}
 						hidden={selectedFormat === 'html'}
 						disabled={!sync.state.ready}
-						oninput={sync.handleSecondInput}
+						oninput={(e) => {
+							sync.handleSecondInput(e);
+							noteEdit();
+						}}
 						onblur={sync.handleSecondBlur}
 						onkeydown={(e) => handleJumpShortcut(e, 'second')}
 						class="font-mono bg-gray-900 text-gray-100 rounded-lg p-2.5 whitespace-pre w-full h-96 resize-none overflow-y-auto disabled:opacity-50"
@@ -1048,7 +1082,13 @@
 					</p>
 				{/if}
 			</div>
-			<FeedbackBanner visible={feedbackVisible} onDismiss={dismissFeedback} />
+			<FeedbackDialog
+				open={feedbackVisible}
+				onLater={closeFeedback}
+				onSurvey={surveyOpened}
+				onNever={neverAskAgain}
+				ignoreAfterSeconds={feedbackAutomatic ? 60 : null}
+			/>
 			<footer class="mt-4 px-4 text-sm text-gray-500 dark:text-gray-300">
 				<a
 					href="https://github.com/brailletools/webeditor/issues"

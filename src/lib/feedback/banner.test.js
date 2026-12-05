@@ -104,11 +104,28 @@ describe('feedback banner rule', () => {
 		expect(visit({ before: 200, session: 60, storage }).rule.offer()).toBe(true);
 		expect(visit({ session: 60, storage }).rule.offer()).toBe(true);
 	});
-	it('never shows again after it was dismissed', () => {
+	it('never shows again once the survey was opened', () => {
 		const { rule, storage } = visit({ before: 200, session: 60 });
-		rule.dismiss();
-		expect(JSON.parse(storage.getItem(BANNER_KEY) ?? 'null').dismissed).toBe(true);
+		rule.surveyOpened();
+		expect(JSON.parse(storage.getItem(BANNER_KEY) ?? 'null').opened).toBe(true);
 		expect(visit({ session: 60, storage }).rule.offer()).toBe(false);
+	});
+	it('never offers itself again once "Don\'t ask again" was chosen', () => {
+		const { rule, storage } = visit({ before: 200, session: 60 });
+		rule.declineForever();
+		expect(JSON.parse(storage.getItem(BANNER_KEY) ?? 'null').declined).toBe(true);
+		expect(visit({ session: 60, storage }).rule.offer()).toBe(false);
+	});
+	it('is only delayed, not stopped, when it was shown and closed without opening the survey', () => {
+		const storage = memory();
+		let now = 1e12;
+		const first = visit({ before: 200, session: 60, storage, now: () => now });
+		expect(first.rule.offer()).toBe(true);
+		first.rule.shown(); // shown, then closed ("Not now", Escape or ignored): nothing else is recorded
+		expect(JSON.parse(storage.getItem(BANNER_KEY) ?? 'null').opened).toBe(false);
+		expect(visit({ session: 60, storage, now: () => now }).rule.offer()).toBe(false);
+		now += 15 * DAY;
+		expect(visit({ session: 60, storage, now: () => now }).rule.offer()).toBe(true);
 	});
 	it('works with blocked storage, counting only this visit', () => {
 		const rule = createBannerRule({ storage: null, now: () => 1e12, random: () => 0 });

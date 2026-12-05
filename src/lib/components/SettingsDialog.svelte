@@ -92,7 +92,10 @@
 			contents or names, just features such as whether they include math and length.
 		</p>
 		{#if telemetry.browserAsksNotToTrack}
-			<p>Your browser is in a non-tracknig mode, so nothing is logged.</p>
+			<p>
+				Your browser asks not to be tracked (Do Not Track or Global Privacy Control), so nothing is
+				logged.
+			</p>
 		{/if}
 	</div>
 	<label for="usage-logging" class="mt-3 flex items-center gap-2 text-sm font-medium">
