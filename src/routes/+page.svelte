@@ -23,6 +23,7 @@
 	import SyncIssues from '$lib/components/SyncIssues.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
 	import HtmlPreview from '$lib/components/HtmlPreview.svelte';
+	import { isCtrlAltShortcut } from '$lib/shortcut.js';
 	import FeedbackDialog from '$lib/feedback/FeedbackDialog.svelte';
 	import { telemetry, bannerRule } from '$lib/feedback/index.js';
 	import {
@@ -142,8 +143,7 @@
 	// NVDA-focused audience.
 	/** @param {KeyboardEvent} event @param {'braille' | 'second'} fromPane */
 	function handleJumpShortcut(event, fromPane) {
-		// event.code (the physical key), not event.key: with Option held, a Mac types a symbol.
-		if (!event.ctrlKey || !event.altKey || event.code !== 'KeyJ') return;
+		if (!isCtrlAltShortcut(event, 'j')) return;
 		event.preventDefault();
 		// The HTML view has no text cursor to map to, so just move between the panes.
 		if (selectedFormat === 'html') {
@@ -477,8 +477,7 @@
 		// Ctrl+Alt+F asks for the survey from anywhere (a modifier pair, not a bare key, so it
 		// stays clear of NVDA's own commands; see handleJumpShortcut).
 		const onShortcut = (/** @type {KeyboardEvent} */ event) => {
-			// event.code (the physical key), not event.key: with Option held, a Mac types "ƒ".
-			if (!event.ctrlKey || !event.altKey || event.code !== 'KeyF') return;
+			if (!isCtrlAltShortcut(event, 'f')) return;
 			if (document.querySelector('dialog[open]')) return;
 			event.preventDefault();
 			requestFeedback();

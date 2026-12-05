@@ -3,7 +3,7 @@
 All notable changes to the web editor. A version's entry is written in the pull request that
 bumps `version` in `package.json` (see `RELEASING.md`); the tag `vX.Y.Z` then deploys it.
 
-## Unreleased
+## 0.9.1
 
 ### Changed
 

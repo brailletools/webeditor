@@ -13,4 +13,4 @@ export const FEEDBACK_SURVEY_URL =
  * @type {string | null}
  */
 export const LOG_ENDPOINT =
-	'https://script.google.com/macros/s/AKfycbzUt5-jBgrsYefyFRkptz87_NZ3H0suBwwqKlMbk5r2h7xMq67Ja-pmsB9IybCPmE6i9Q/exec';
+	'https://script.google.com/macros/s/AKfycbyGdSHJEdtjF045AJnJuZi04nln2i0c-4viStdE43W7ewyYc0EiVJNgBOv_kWoa5fYg/exec';
