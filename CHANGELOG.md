@@ -23,7 +23,7 @@ bumps `version` in `package.json` (see `RELEASING.md`); the tag `vX.Y.Z` then de
 ### Fixed
 
 - Ctrl+Alt+F (and Ctrl+Alt+J) did not work on a Mac keyboard, where Option+letter types a symbol.
-  They now use the physical key.
+  They now match the typed letter (plus the Option+letter symbol on macOS), so the shortcuts work across keyboard layouts.
 - The Do Not Track / Global Privacy Control note in Settings had a typo and was unclear.
 
 ## 0.9.0
