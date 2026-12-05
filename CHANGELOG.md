@@ -3,6 +3,29 @@
 All notable changes to the web editor. A version's entry is written in the pull request that
 bumps `version` in `package.json` (see `RELEASING.md`); the tag `vX.Y.Z` then deploys it.
 
+## Unreleased
+
+### Changed
+
+- The feedback invitation is now a dialog like Settings, easy to see and closed with Escape. It
+  closes itself after a minute if it is left alone (when it appeared by itself). Closing it without
+  opening the survey no longer stops it for good: it only waits at least 14 days before the next
+  offer. It stops once the survey has been opened, or when "Don't ask again" is chosen in the dialog (Settings and Ctrl+Alt+F still open it).
+
+- Editing is now logged too: each time typing pauses for 10 seconds, one `document` row with
+  `doc_when` = `edited` and the usual coarse categories (length, paragraphs, equations, Nemeth).
+  **The collector must be updated** (paste `Code.js` again and deploy a new version), or it drops these rows.
+
+- Rows about one document share a random `doc_id` (made in the browser when a document is loaded;
+  never derived from its name or text), so a load, its edits and its export can be linked.
+  The collector must be updated for this too (see above).
+
+### Fixed
+
+- Ctrl+Alt+F (and Ctrl+Alt+J) did not work on a Mac keyboard, where Option+letter types a symbol.
+  They now use the physical key.
+- The Do Not Track / Global Privacy Control note in Settings had a typo and was unclear.
+
 ## 0.9.0
 
 ### Added

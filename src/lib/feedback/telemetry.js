@@ -21,6 +21,9 @@ const BUCKETS = {
 	count: ['0', '1-5', '6-20', '21+'],
 	sessionLength: ['<1m', '1-5m', '5-15m', '15-60m', '60m+']
 };
+/** A random id made in the browser for one document; never derived from its name or text. */
+const UUID = 'uuid';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const FORMATS = ['brf', 'tex', 'md', 'html', 'docx', 'ocr'];
 
 /** Every event and field that may be logged, with the only values each field may take. */
@@ -45,17 +48,18 @@ export const EVENTS = {
 	outcome: {
 		post_ocr_outcome: ['exported_as_is', 'edited_then_exported', 'rescanned', 'abandoned']
 	},
-	import: { import_format: FORMATS },
-	// What the document looks like, when it is loaded and when it is saved. Equations are
+	import: { doc_id: UUID, import_format: FORMATS },
+	// What the document looks like, when it is loaded, when it is saved, and after typing pauses. Equations are
 	// Nemeth math; paragraphs are everything else.
 	document: {
-		doc_when: ['loaded', 'exported'],
+		doc_id: UUID,
+		doc_when: ['loaded', 'exported', 'edited'],
 		doc_length_bucket: BUCKETS.length,
 		doc_paragraphs_bucket: BUCKETS.count,
 		doc_equations_bucket: BUCKETS.count,
 		uses_nemeth: ['yes', 'no']
 	},
-	export: { export_format: FORMATS, grade: ['1', '2', 'math'] }
+	export: { doc_id: UUID, export_format: FORMATS, grade: ['1', '2', 'math'] }
 };
 
 /**
@@ -71,7 +75,9 @@ export function cleanEvent(event, fields) {
 	const out = {};
 	for (const [name, allowed] of Object.entries(schema)) {
 		const value = fields[name];
-		if (Array.isArray(allowed)) {
+		if (allowed === UUID) {
+			if (typeof value === 'string' && UUID_PATTERN.test(value)) out[name] = value;
+		} else if (Array.isArray(allowed)) {
 			if (typeof value === 'string' && allowed.includes(value)) out[name] = value;
 		} else if (Array.isArray(value) && value.every((x) => allowed.subsetOf.includes(x))) {
 			out[name] = [...new Set(value)].sort();

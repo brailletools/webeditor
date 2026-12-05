@@ -227,25 +227,42 @@ test.describe('Settings dialog', () => {
 		await expect(dialog).toBeHidden();
 	});
 
-	test('the feedback shortcut and Tell us button show the banner and focus the survey link', async ({
+	test('the feedback shortcut and Tell us button open the invitation, which closes without a trace', async ({
 		page
 	}) => {
 		await page.goto('/');
 		await waitForAppReady(page);
 
+		const dialog = page.getByRole('dialog', { name: 'Tell us how you use brailletools' });
+		const surveyLink = dialog.getByRole('link', { name: 'Open the survey (new tab)' });
+
+		// The shortcut opens it from anywhere, with focus on the survey link; Escape closes it.
 		await page.keyboard.press('Control+Alt+f');
-		const feedback = page.getByRole('region', { name: 'Feedback' });
-		const surveyLink = feedback.getByRole('link', { name: 'Open the survey (new tab)' });
-		await expect(feedback).toBeVisible();
+		await expect(dialog).toBeVisible();
 		await expect(surveyLink).toBeFocused();
-
-		const settings = page.getByRole('button', { name: 'Settings' });
-		await settings.click();
-		const dialog = page.getByRole('dialog', { name: 'Settings' });
-		await dialog.getByRole('button', { name: /Tell us how you use this tool/ }).click();
-
+		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();
-		await expect(feedback).toBeVisible();
+
+		// "Not now" closes it too, and it can be asked for again straight away.
+		await page.keyboard.press('Control+Alt+f');
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: 'Not now' }).click();
+		await expect(dialog).toBeHidden();
+
+		// "Don't ask again" closes it, and the shortcut still works.
+		await page.keyboard.press('Control+Alt+f');
+		await dialog.getByRole('button', { name: "Don't ask again" }).click();
+		await expect(dialog).toBeHidden();
+		await page.keyboard.press('Control+Alt+f');
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		// The button in Settings closes Settings and opens it.
+		await page.getByRole('button', { name: 'Settings' }).click();
+		const settings = page.getByRole('dialog', { name: 'Settings' });
+		await settings.getByRole('button', { name: /Tell us how you use this tool/ }).click();
+		await expect(settings).toBeHidden();
+		await expect(dialog).toBeVisible();
 		await expect(surveyLink).toBeFocused();
 	});
 });

@@ -34,6 +34,12 @@ function make(extra = {}) {
 }
 
 describe('cleanEvent', () => {
+	it('keeps a random document id, and drops anything else in that field (such as a file name)', () => {
+		const id = '123e4567-e89b-42d3-a456-426614174000';
+		expect(cleanEvent('export', { doc_id: id, grade: '1' })).toEqual({ doc_id: id, grade: '1' });
+		expect(cleanEvent('export', { doc_id: 'my-thesis.brf', grade: '1' })).toEqual({ grade: '1' });
+		expect(cleanEvent('export', { doc_id: 'my-thesis.brf' })).toBeNull();
+	});
 	it('keeps only allowed fields and values', () => {
 		expect(
 			cleanEvent('ocr', {

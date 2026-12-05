@@ -33,6 +33,20 @@ test.describe('Accessibility', () => {
 		expect(impactfulViolations(violations)).toEqual([]);
 	});
 
+	test('the open feedback invitation has no critical/serious violations', async ({ page }) => {
+		await page.goto('/');
+		await waitForAppReady(page);
+
+		await page.keyboard.press('Control+Alt+f');
+		await expect(
+			page.getByRole('dialog', { name: /Tell us how you use brailletools/ })
+		).toBeVisible();
+
+		const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+
+		expect(impactfulViolations(violations)).toEqual([]);
+	});
+
 	test('homepage has no critical/serious violations once loaded', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppReady(page);

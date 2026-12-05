@@ -1,9 +1,10 @@
 // When to offer the feedback survey. Once someone has used brailletools for 3 minutes in all
 // (counting this visit and earlier ones), a visit that has lasted over 30 seconds may be offered
 // it. So a first look, or a quick copy-and-leave, is never interrupted. It is offered only now
-// and then (less often after the first time), and never again once it has been dismissed or opened.
+// and then (less often after the first time). Closing it without opening the survey (people are
+// busy) only delays the next offer; it stops for good only once the survey has been opened or "Don't ask again" was chosen.
 // What is remembered (in this browser only) is the minutes of use so far, how many times it was
-// shown, whether it was dismissed and when it was last shown. None of it is sent anywhere.
+// shown, whether the survey was opened and when it was last shown. None of it is sent anywhere.
 
 export const BANNER_KEY = 'brailletools-feedback-banner';
 /** Use, summed over all visits including this one, before the survey may be offered (seconds the page was in view). */
@@ -20,13 +21,14 @@ export const LATER_CHANCE = 0.1;
  *          random: () => number}} deps
  */
 export function createBannerRule({ storage, now, random }) {
-	/** @type {{dismissed: boolean, lastShown: number, totalSeconds: number, timesShown: number}} */
-	let state = { dismissed: false, lastShown: 0, totalSeconds: 0, timesShown: 0 };
+	/** @type {{opened: boolean, declined: boolean, lastShown: number, totalSeconds: number, timesShown: number}} */
+	let state = { opened: false, declined: false, lastShown: 0, totalSeconds: 0, timesShown: 0 };
 	try {
 		const saved = JSON.parse(storage?.getItem(BANNER_KEY) ?? 'null');
 		if (saved) {
 			state = {
-				dismissed: saved.dismissed === true,
+				opened: saved.opened === true,
+				declined: saved.declined === true,
 				lastShown: Number(saved.lastShown) || 0,
 				totalSeconds: Number(saved.totalSeconds) || 0,
 				timesShown: Number(saved.timesShown) || 0
@@ -61,7 +63,7 @@ export function createBannerRule({ storage, now, random }) {
 		 * the person's activity, and then calls shown().
 		 */
 		offer() {
-			if (state.dismissed || shownThisVisit || rolledThisVisit) return false;
+			if (state.opened || state.declined || shownThisVisit || rolledThisVisit) return false;
 			if (state.totalSeconds < MIN_TOTAL_SECONDS || sessionSeconds <= MIN_SESSION_SECONDS)
 				return false;
 			if (now() - state.lastShown < DAYS_BETWEEN * 86_400_000) return false;
@@ -70,15 +72,20 @@ export function createBannerRule({ storage, now, random }) {
 			shownThisVisit = true;
 			return true;
 		},
-		/** The banner is now on screen: start the wait before the next one, and lower the chance. */
+		/** The invitation is now on screen: start the wait before the next one, and lower the chance. */
 		shown() {
 			state.lastShown = now();
 			state.timesShown += 1;
 			save();
 		},
-		/** The banner was dismissed or the survey was opened: do not offer it again. */
-		dismiss() {
-			state.dismissed = true;
+		/** "Don't ask again" was chosen: never offer it by itself again (Settings and Ctrl+Alt+F still work). */
+		declineForever() {
+			state.declined = true;
+			save();
+		},
+		/** The survey was opened: do not offer it again. (Closing the invitation does not call this.) */
+		surveyOpened() {
+			state.opened = true;
 			save();
 		}
 	};
