@@ -23,6 +23,19 @@ Apps Script never gives a script the sender's IP address, and `Code.js` stores n
 
    It should print `ok` and add a row to a tab called `log`. Delete that test row afterwards.
 
+## Testing from your own machine
+
+The dev server (`pnpm run dev`) and the Playwright tests do **not** send anything to the collector,
+so they cannot add rows to the real Sheet. To try logging locally, run this once in the browser
+console on the dev page, then reload (the console then shows `[usage log]` lines):
+
+```
+localStorage.setItem('brailletools-dev-logging', '1')
+```
+
+Turn it off again with `localStorage.removeItem('brailletools-dev-logging')`. Delete test rows
+from the Sheet afterwards.
+
 ## Changing it
 
 - Edit `Code.js` here, then paste it into the Apps Script project again, and use

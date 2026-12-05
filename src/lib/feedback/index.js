@@ -13,16 +13,28 @@ function browserStorage() {
 	}
 }
 
+// The dev server (and the Playwright tests, which run on it) must not write to the real log. To
+// test logging locally, run this once in the browser console and reload:
+//   localStorage.setItem('brailletools-dev-logging', '1')
+function devLoggingOn() {
+	try {
+		return window.localStorage.getItem('brailletools-dev-logging') === '1';
+	} catch {
+		return false;
+	}
+}
+const endpoint = import.meta.env.DEV && !devLoggingOn() ? null : LOG_ENDPOINT;
+
 const nav = typeof navigator === 'undefined' ? {} : /** @type {any} */ (navigator);
 const asksNotToTrack = nav.globalPrivacyControl === true || nav.doNotTrack === '1';
 
 export const telemetry = createTelemetry({
 	storage: browserStorage(),
-	endpoint: LOG_ENDPOINT,
+	endpoint,
 	optedOutByBrowser: asksNotToTrack,
 	newId: () => crypto.randomUUID(),
 	send: (body, ending) => {
-		const url = /** @type {string} */ (LOG_ENDPOINT);
+		const url = /** @type {string} */ (endpoint);
 		if (import.meta.env.DEV)
 			console.info('[usage log] sending', ending ? '(page closing)' : '', body);
 		// As the page closes, an ordinary request may be cut off; a beacon is made for this.

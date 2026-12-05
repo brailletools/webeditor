@@ -3,6 +3,13 @@
 All notable changes to the web editor. A version's entry is written in the pull request that
 bumps `version` in `package.json` (see `RELEASING.md`); the tag `vX.Y.Z` then deploys it.
 
+## Unreleased
+
+### Changed
+
+- Development only: the dev server and the Playwright tests no longer send usage events to the
+  real collector. To test logging locally, see `src/lib/feedback/collector/README.md`.
+
 ## 0.9.1
 
 ### Changed
