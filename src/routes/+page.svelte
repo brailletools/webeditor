@@ -187,9 +187,7 @@
 						: ''
 	);
 
-	// The sync issues list appears whenever there is something to report. The setting keeps
-	// it on screen when there is nothing, too.
-	let showSyncIssues = $state(false);
+	// The sync issues list appears whenever there is something to report.
 
 	// Photo OCR state (only used when the uploaded file(s) are images, not braille text)
 	let ocrLoading = $state(false);
@@ -456,11 +454,21 @@
 		const onVisible = () => {
 			if (document.visibilityState === 'visible') showFeedbackIfClear();
 		};
+		// Ctrl+Alt+F asks for the survey from anywhere (a modifier pair, not a bare key, so it
+		// stays clear of NVDA's own commands; see handleJumpShortcut).
+		const onShortcut = (/** @type {KeyboardEvent} */ event) => {
+			if (!event.ctrlKey || !event.altKey || event.key.toLowerCase() !== 'f') return;
+			if (document.querySelector('dialog[open]')) return;
+			event.preventDefault();
+			requestFeedback();
+		};
+		document.addEventListener('keydown', onShortcut);
 		document.addEventListener('focusin', onFocusIn);
 		document.addEventListener('visibilitychange', onVisible);
 		for (const type of ['keydown', 'input', 'pointerdown']) document.addEventListener(type, active);
 		return () => {
 			clearInterval(timer);
+			document.removeEventListener('keydown', onShortcut);
 			document.removeEventListener('focusin', onFocusIn);
 			document.removeEventListener('visibilitychange', onVisible);
 			for (const type of ['keydown', 'input', 'pointerdown']) {
@@ -468,6 +476,15 @@
 			}
 		};
 	});
+
+	// The person asked for the survey (Settings), so show the invitation now and move focus to its
+	// link. This does not count as the banner having been offered by chance.
+	async function requestFeedback() {
+		feedbackDue = false;
+		feedbackVisible = true;
+		await tick();
+		document.getElementById('feedback-link')?.focus();
+	}
 
 	async function dismissFeedback() {
 		bannerRule.dismiss();
@@ -704,7 +721,7 @@
 						loadError={sync.state.loadError}
 						linesAreParagraphs={sync.state.linesAreParagraphs}
 						onLinesAreParagraphsChange={handleLinesAreParagraphsChange}
-						bind:showSyncIssues
+						onTellUs={requestFeedback}
 					/>
 				</div>
 
@@ -901,7 +918,7 @@
 						No sync issues.
 					{/if}
 				</p>
-				{#if showSyncIssues || sync.state.issues.length > 0}
+				{#if sync.state.issues.length > 0}
 					<SyncIssues
 						issues={sync.state.issues}
 						secondPaneLabel={formatLabel}

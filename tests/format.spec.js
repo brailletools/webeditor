@@ -8,13 +8,6 @@ async function waitForAppReady(page) {
 	await expect(output).not.toHaveValue('', { timeout: 15000 });
 }
 
-/** Turns on the sync issues list, which is hidden by default. */
-async function showSyncIssues(page) {
-	await page.getByRole('button', { name: 'Settings' }).click();
-	await page.getByLabel('Show sync issues').check();
-	await page.getByRole('button', { name: 'Close' }).click();
-}
-
 const DEBOUNCE_SETTLE_MS = 600; // > sync.svelte.js's 250ms debounce, plus translation time
 
 test.describe('Second-pane format switching', () => {
@@ -90,7 +83,6 @@ test.describe('Second-pane format switching', () => {
 	}) => {
 		await page.goto('/');
 		await waitForAppReady(page);
-		await showSyncIssues(page);
 
 		const braillePane = page.locator('#braille-text');
 		const brailleBefore = await braillePane.inputValue();
@@ -233,6 +225,28 @@ test.describe('Settings dialog', () => {
 		await opener.click();
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect(dialog).toBeHidden();
+	});
+
+	test('the feedback shortcut and Tell us button show the banner and focus the survey link', async ({
+		page
+	}) => {
+		await page.goto('/');
+		await waitForAppReady(page);
+
+		await page.keyboard.press('Control+Alt+f');
+		const feedback = page.getByRole('region', { name: 'Feedback' });
+		const surveyLink = feedback.getByRole('link', { name: 'Open the survey (new tab)' });
+		await expect(feedback).toBeVisible();
+		await expect(surveyLink).toBeFocused();
+
+		const settings = page.getByRole('button', { name: 'Settings' });
+		await settings.click();
+		const dialog = page.getByRole('dialog', { name: 'Settings' });
+		await dialog.getByRole('button', { name: /Tell us how you use this tool/ }).click();
+
+		await expect(dialog).toBeHidden();
+		await expect(feedback).toBeVisible();
+		await expect(surveyLink).toBeFocused();
 	});
 });
 
