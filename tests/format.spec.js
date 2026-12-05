@@ -242,9 +242,7 @@ test.describe('Settings dialog', () => {
 		const settings = page.getByRole('button', { name: 'Settings' });
 		await settings.click();
 		const dialog = page.getByRole('dialog', { name: 'Settings' });
-		await dialog
-			.getByRole('button', { name: /Tell us how you use this tool/ })
-			.click();
+		await dialog.getByRole('button', { name: /Tell us how you use this tool/ }).click();
 
 		await expect(dialog).toBeHidden();
 		await expect(feedback).toBeVisible();
