@@ -226,6 +226,30 @@ test.describe('Settings dialog', () => {
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect(dialog).toBeHidden();
 	});
+
+	test('the feedback shortcut and Tell us button show the banner and focus the survey link', async ({
+		page
+	}) => {
+		await page.goto('/');
+		await waitForAppReady(page);
+
+		await page.keyboard.press('Control+Alt+f');
+		const feedback = page.getByRole('region', { name: 'Feedback' });
+		const surveyLink = feedback.getByRole('link', { name: 'Open the survey (new tab)' });
+		await expect(feedback).toBeVisible();
+		await expect(surveyLink).toBeFocused();
+
+		const settings = page.getByRole('button', { name: 'Settings' });
+		await settings.click();
+		const dialog = page.getByRole('dialog', { name: 'Settings' });
+		await dialog
+			.getByRole('button', { name: /Tell us how you use this tool/ })
+			.click();
+
+		await expect(dialog).toBeHidden();
+		await expect(feedback).toBeVisible();
+		await expect(surveyLink).toBeFocused();
+	});
 });
 
 test.describe('HTML preview', () => {
