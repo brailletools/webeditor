@@ -1,0 +1,77 @@
+name: Check brailletools npm packages for new releases
+
+# braille-bridge and liblouis-env-web are pinned to exact versions in
+# package.json. This workflow only *detects* a newer release on npm and files
+# an issue - it deliberately does not open a PR that bumps the pin, since a
+# human should verify the new release before rolling it forward.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # weekly, Monday 06:00 UTC
+  workflow_dispatch: {}
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - name: '@brailletools/braille-bridge'
+            repo: brailletools/braille-bridge
+          - name: '@brailletools/liblouis-env-web'
+            repo: brailletools/liblouis-env
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Compare the pinned version against npm's latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PKG: ${{ matrix.package.name }}
+          REPO: ${{ matrix.package.repo }}
+        run: |
+          set -euo pipefail
+
+          PINNED=$(node -p "const p=require('./package.json'); (p.dependencies?.[process.env.PKG] ?? p.devDependencies?.[process.env.PKG] ?? '')")
+          if ! [[ "$PINNED" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$PKG in package.json is '$PINNED', not an exact version like 0.6.1."
+            exit 1
+          fi
+
+          LATEST=$(npm view "$PKG" version)
+          echo "Pinned:  $PINNED"
+          echo "Latest:  $LATEST"
+
+          if [ "$PINNED" = "$LATEST" ]; then
+            echo "Up to date."
+            exit 0
+          fi
+
+          TITLE="$PKG has a new release (package.json pins $PINNED)"
+
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "in:title \"$PKG has a new release\"" --state open --json number --jq '.[0].number' || true)
+          if [ -n "$EXISTING" ]; then
+            echo "Issue #$EXISTING already open, skipping."
+            exit 0
+          fi
+
+          BODY_FILE=$(mktemp)
+          {
+            printf '%s\n' "\`$PKG\` has a newer version on npm than the one pinned in \`package.json\`."
+            printf '\n'
+            printf -- '- Pinned: `%s`\n' "$PINNED"
+            printf -- '- Latest on npm: `%s`\n' "$LATEST"
+            printf -- '- Compare: https://github.com/%s/compare/v%s...v%s\n' "$REPO" "$PINNED" "$LATEST"
+            printf '\n'
+            printf '%s\n' "To roll it forward, in a PR: \`pnpm add $PKG@$LATEST --save-exact\` (add \`-D\` for liblouis-env-web), then let CI run."
+          } > "$BODY_FILE"
+
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$BODY_FILE"

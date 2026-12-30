@@ -51,14 +51,14 @@ The downloaded `.tex` is set up to compile to a **tagged PDF (PDF/UA-2)** — th
 
 ## Developing
 
-Uses Node 20 and [pnpm](https://pnpm.io/) 10. The conversion and
-OCR code live in sibling repositories that this project installs from
-**sibling directories**, so check them out next to this one:
+Uses Node 20 and [pnpm](https://pnpm.io/) 10. The braille ⟷ LaTeX/Markdown conversion comes
+from npm ([`@brailletools/braille-bridge`](https://www.npmjs.com/package/@brailletools/braille-bridge)).
+The OCR code isn't on npm yet, so check out [brailleocr](https://github.com/brailletools/brailleocr)
+next to this repo:
 
 ```
 braille/
 ├── webeditor/      ← this repo
-├── braille-bridge/ ← https://github.com/brailletools/braille-bridge
 └── brailleocr/     ← https://github.com/brailletools/brailleocr
 ```
 
@@ -68,20 +68,34 @@ pnpm dev                # fetches liblouis + the OCR models, then starts Vite
 pnpm dev -- --open      # ...and opens the app in a browser tab
 ```
 
-If you change a sibling repo, re-run `pnpm install` and clear `node_modules/.vite` — pnpm copies
+If you change brailleocr, re-run `pnpm install` and clear `node_modules/.vite` — pnpm copies
 `file:` dependencies, so the app won't see the change otherwise.
+
+### Working on braille-bridge at the same time
+
+To try unreleased braille-bridge changes, check it out next to this repo and point the app at it:
+
+```bash
+BRAILLE_BRIDGE_DIR=../braille-bridge pnpm dev
+```
+
+The app then uses that checkout's source, and your edits show up live. `package.json` and the
+lockfile don't change, so there's nothing to undo; the page footer shows the braille-bridge version
+with `-local` on the end. The same variable works for `pnpm test:unit`, `pnpm build` and the
+Playwright tests. Release braille-bridge before merging a webeditor change that depends on it.
 
 ### Pinned versions
 
-CI (and the deploy) don't use your local siblings; they clone the exact tags named in:
+CI and the deploy build exactly these versions:
 
-| File                     | Repository                                                       | Purpose                             |
-| ------------------------ | ---------------------------------------------------------------- | ----------------------------------- |
-| `braille-bridge.version` | [braille-bridge](https://github.com/brailletools/braille-bridge) | braille ⟷ LaTeX/Markdown conversion |
-| `brailleocr.version`     | [brailleocr](https://github.com/brailletools/brailleocr)         | photo OCR                           |
-| `dataset.version`        | [dataset](https://github.com/brailletools/dataset)               | OCR model weights                   |
+| Pinned in              | Package or repository                                                                            | Purpose                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| `package.json` (exact) | [`@brailletools/braille-bridge`](https://www.npmjs.com/package/@brailletools/braille-bridge)     | braille ⟷ LaTeX/Markdown conversion |
+| `package.json` (exact) | [`@brailletools/liblouis-env-web`](https://www.npmjs.com/package/@brailletools/liblouis-env-web) | the liblouis browser build          |
+| `brailleocr.version`   | [brailleocr](https://github.com/brailletools/brailleocr) (CI clones this tag)                    | photo OCR                           |
+| `dataset.version`      | [dataset](https://github.com/brailletools/dataset)                                               | OCR model weights                   |
 
-To pick up a new release, change the file in a pull request — see [RELEASING.md](RELEASING.md).
+To pick up a new release, change the pin in a pull request — see [RELEASING.md](RELEASING.md).
 
 ### Checks
 

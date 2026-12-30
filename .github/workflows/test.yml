@@ -11,11 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Checkout braille-bridge (pinned release, see braille-bridge.version)
-        run: |
-          VERSION=$(cat braille-bridge.version)
-          git clone --branch "$VERSION" --depth 1 https://github.com/brailletools/braille-bridge.git "${{ github.workspace }}/../braille-bridge"
-
       - name: Checkout brailleocr (pinned release, see brailleocr.version)
         run: |
           VERSION=$(cat brailleocr.version)
@@ -45,11 +40,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Checkout braille-bridge (pinned release, see braille-bridge.version)
-        run: |
-          VERSION=$(cat braille-bridge.version)
-          git clone --branch "$VERSION" --depth 1 https://github.com/brailletools/braille-bridge.git "${{ github.workspace }}/../braille-bridge"
-
       - name: Checkout brailleocr (pinned release, see brailleocr.version)
         run: |
           VERSION=$(cat brailleocr.version)
@@ -76,11 +66,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Checkout braille-bridge (pinned release, see braille-bridge.version)
-        run: |
-          VERSION=$(cat braille-bridge.version)
-          git clone --branch "$VERSION" --depth 1 https://github.com/brailletools/braille-bridge.git "${{ github.workspace }}/../braille-bridge"
 
       - name: Checkout brailleocr (pinned release, see brailleocr.version)
         run: |

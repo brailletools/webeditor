@@ -3,22 +3,38 @@ import devtoolsJson from 'vite-plugin-devtools-json';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-/** @param {string} path relative to this file */
+/** @param {string | URL} path relative to this file, or absolute */
 const versionOf = (path) =>
 	JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version;
 
+// braille-bridge normally comes from npm (the exact version in package.json).
+// To try unreleased braille-bridge changes, point this at a local checkout:
+//   BRAILLE_BRIDGE_DIR=../braille-bridge pnpm dev
+// Imports of @brailletools/braille-bridge then resolve to that checkout's source,
+// and edits there show up live. package.json and the lockfile are untouched.
+const bridgeDir = process.env.BRAILLE_BRIDGE_DIR ? resolve(process.env.BRAILLE_BRIDGE_DIR) : null;
+if (bridgeDir) console.log(`Using local braille-bridge from ${bridgeDir}`);
+
 export default defineConfig({
 	// Shown in the page footer, so anyone can tell which release the site is running.
-	// braille-bridge's is read from the installed package -- what actually gets built --
-	// rather than from braille-bridge.version, which only says what CI was asked to clone.
+	// braille-bridge's is read from the package that actually gets built: the installed
+	// one, or the local checkout when BRAILLE_BRIDGE_DIR is set.
 	define: {
 		__APP_VERSION__: JSON.stringify(versionOf('./package.json')),
 		__APP_COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? '').slice(0, 7)),
 		__BRAILLE_BRIDGE_VERSION__: JSON.stringify(
-			versionOf('./node_modules/@brailletools/braille-bridge/package.json')
+			bridgeDir
+				? `${versionOf(pathToFileURL(resolve(bridgeDir, 'package.json')))}-local`
+				: versionOf('./node_modules/@brailletools/braille-bridge/package.json')
 		)
 	},
+	resolve: {
+		alias: bridgeDir ? { '@brailletools/braille-bridge': resolve(bridgeDir, 'src/index.js') } : {}
+	},
+	server: bridgeDir ? { fs: { allow: ['.', bridgeDir] } } : {},
 	plugins: [tailwindcss(), sveltekit(), devtoolsJson()],
 	// pandoc-wasm's browser entry does a bare `import('./pandoc.wasm')` — per
 	// its own README's Vite guidance, this makes Vite treat *.wasm as a static
