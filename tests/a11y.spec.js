@@ -162,4 +162,13 @@ test.describe('Accessibility', () => {
 
 		expect(impactfulViolations(violations)).toEqual([]);
 	});
+
+	test('the resources page has no critical/serious violations', async ({ page }) => {
+		await page.goto('/resources');
+		await expect(page.getByRole('heading', { name: 'Resources' })).toBeVisible();
+
+		const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+
+		expect(impactfulViolations(violations)).toEqual([]);
+	});
 });

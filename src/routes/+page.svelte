@@ -1101,6 +1101,12 @@
 					class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
 					>View on GitHub</a
 				>
+				<span aria-hidden="true"> · </span>
+				<a
+					href="{base}/resources"
+					class="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline"
+					>Resources</a
+				>
 				<p class="mt-1" data-testid="version-info">
 					Web editor {__APP_VERSION__}{__APP_COMMIT__ ? ` (${__APP_COMMIT__})` : ''} · braille-bridge
 					{__BRAILLE_BRIDGE_VERSION__}
