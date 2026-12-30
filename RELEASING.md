@@ -14,15 +14,30 @@ version tag on a commit on `main`.
 
 ## Updating a pinned dependency
 
-CI and the deploy clone the tags named in `braille-bridge.version`, `brailleocr.version` and
-`dataset.version`, not your local sibling checkouts. To pick up a new release of one of them:
+CI and the deploy build exactly the versions pinned here, not your local checkouts:
 
-1. Make sure **that repo's tag exists first** (see its own `RELEASING.md`) — a pin to a tag that
-   hasn't been pushed fails CI.
-2. In a PR, change the version file to the new tag and merge it.
+- **braille-bridge, brailleocr-web and liblouis-env-web** come from npm, pinned to an exact
+  version in `package.json`. Releasing one of them (pushing its tag) publishes it to npm; see that
+  repo's own `RELEASING.md`. Then, in a webeditor PR:
 
-A weekly workflow opens an issue when the `braille-bridge` or `brailleocr` pin is behind the
-latest tag; it never bumps the pin for you, so you can test the new release first.
+  ```bash
+  pnpm add @brailletools/braille-bridge@0.6.2 --save-exact
+  pnpm add @brailletools/brailleocr-web@0.3.3 --save-exact
+  pnpm add -D @brailletools/liblouis-env-web@0.1.4 --save-exact
+  ```
+
+  This updates `package.json` and `pnpm-lock.yaml`; commit both.
+
+- **The OCR models** come from a tag of [brailletools/dataset](https://github.com/brailletools/dataset),
+  named in `dataset.version` and downloaded by `scripts/fetch-models.mjs`. Make sure the tag
+  exists first, then change `dataset.version` in a PR.
+
+A weekly workflow, `check-npm-releases.yml`, opens an issue when a `package.json` pin is behind
+npm's latest version. It never bumps a pin for you, so you can test the new release first.
+
+To test unreleased braille-bridge or brailleocr changes before releasing them, use
+`BRAILLE_BRIDGE_DIR=../braille-bridge pnpm dev` or `BRAILLEOCR_DIR=../brailleocr pnpm dev` (see the
+README).
 
 ## Cutting a release
 

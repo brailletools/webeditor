@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@brailletools/braille-bridge':
-        specifier: file:../braille-bridge
-        version: file:../braille-bridge
+        specifier: 0.6.1
+        version: 0.6.1
       '@brailletools/brailleocr-web':
-        specifier: file:../brailleocr/js
-        version: file:../brailleocr/js
+        specifier: 0.3.2
+        version: 0.3.2(onnxruntime-web@1.27.0)
       latex.js:
         specifier: 0.12.6
         version: 0.12.6
@@ -25,8 +25,8 @@ importers:
         specifier: ^4.10.0
         version: 4.11.0(playwright-core@1.57.0)
       '@brailletools/liblouis-env-web':
-        specifier: github:brailletools/liblouis-env#v0.1.2&path:/js/packages/web
-        version: https://codeload.github.com/brailletools/liblouis-env/tar.gz/325807700ce2dd598d6dc51bfd864cab6f62b21c#path:/js/packages/web
+        specifier: 0.1.3
+        version: 0.1.3
       '@eslint/compat':
         specifier: ^1.2.5
         version: 1.3.2(eslint@9.33.0(jiti@2.5.1))
@@ -123,23 +123,24 @@ packages:
   '@bjorn3/browser_wasi_shim@0.4.2':
     resolution: {integrity: sha512-/iHkCVUG3VbcbmEHn5iIUpIrh7a7WPiwZ3sHy4HZKZzBdSadwdddYDZAII2zBvQYV0Lfi8naZngPCN7WPHI/hA==}
 
-  '@brailletools/braille-bridge@file:../braille-bridge':
-    resolution: {directory: ../braille-bridge, type: directory}
+  '@brailletools/braille-bridge@0.6.1':
+    resolution: {integrity: sha512-+WJUqjayZOU62jOv4sSqF4YjDOfd/QOcEjOzKW5l/ZK8fadZ+JaUol+LRjUl8W3RieumLrlo0AXNJ1pE6822bA==}
     engines: {node: '>=18'}
     hasBin: true
 
-  '@brailletools/brailleocr-web@file:../brailleocr/js':
-    resolution: {directory: ../brailleocr/js, type: directory}
+  '@brailletools/brailleocr-web@0.3.2':
+    resolution: {integrity: sha512-MbDBujQJYzF6gWScqFp4a+xA3gFFeWTU6MFr+01uxO0Chn+zkJi0y4qq/A+E5bWdGfi+RKBL9x70EiTXOS1e2g==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      onnxruntime-web: ^1.20.1
 
-  '@brailletools/liblouis-env-web@https://codeload.github.com/brailletools/liblouis-env/tar.gz/325807700ce2dd598d6dc51bfd864cab6f62b21c#path:/js/packages/web':
-    resolution: {path: /js/packages/web, tarball: https://codeload.github.com/brailletools/liblouis-env/tar.gz/325807700ce2dd598d6dc51bfd864cab6f62b21c}
-    version: 0.1.2
+  '@brailletools/liblouis-env-web@0.1.3':
+    resolution: {integrity: sha512-I/vAICZmzRaTJ+MxmLV2v3ZZ9HCAKuhRs9VAERW+HkJqfb4K2ODpOYugdDy7lQexbxsiJxuVpnAYUutV9ntghw==}
     engines: {node: '>=18'}
     hasBin: true
 
-  '@brailletools/liblouis-env@https://codeload.github.com/brailletools/liblouis-env/tar.gz/325807700ce2dd598d6dc51bfd864cab6f62b21c#path:/js/packages/node':
-    resolution: {path: /js/packages/node, tarball: https://codeload.github.com/brailletools/liblouis-env/tar.gz/325807700ce2dd598d6dc51bfd864cab6f62b21c}
-    version: 0.1.2
+  '@brailletools/liblouis-env@0.1.3':
+    resolution: {integrity: sha512-vo/LAZPjzslhJHihrGkAUbxy/ee0k2xl1gb5AyW1f427fK8U0E1CX3x/8Bqf0wxGfU6oPblr3gf7n8dGmjGPUg==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -998,6 +999,7 @@ packages:
   eslint@9.33.0:
     resolution: {integrity: sha512-TS9bTNIryDzStCpJN93aC5VRSW3uTx9sClUn4B87pwiCaJh220otoI0X8mJKr+VcPtniMdN8GKjlwgWGUv5ZKA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
@@ -1658,6 +1660,7 @@ packages:
   tar@7.4.3:
     resolution: {integrity: sha512-5S7Va8hKfV7W5U6g3aYxXmlPoZVAwUMy9AOKyF2fVuZa2UD3qZjg578OrLRt8PcNN1PleVaL/5/yYATNL0ICUw==}
     engines: {node: '>=18'}
+    deprecated: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   tiny-inflate@1.0.3:
     resolution: {integrity: sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==}
@@ -1927,20 +1930,20 @@ snapshots:
 
   '@bjorn3/browser_wasi_shim@0.4.2': {}
 
-  '@brailletools/braille-bridge@file:../braille-bridge':
+  '@brailletools/braille-bridge@0.6.1':
     dependencies:
-      '@brailletools/liblouis-env': https://codeload.github.com/brailletools/liblouis-env/tar.gz/325807700ce2dd598d6dc51bfd864cab6f62b21c#path:/js/packages/node
+      '@brailletools/liblouis-env': 0.1.3
       pandoc-wasm: 1.1.0
 
-  '@brailletools/brailleocr-web@file:../brailleocr/js':
+  '@brailletools/brailleocr-web@0.3.2(onnxruntime-web@1.27.0)':
     dependencies:
       onnxruntime-web: 1.27.0
 
-  '@brailletools/liblouis-env-web@https://codeload.github.com/brailletools/liblouis-env/tar.gz/325807700ce2dd598d6dc51bfd864cab6f62b21c#path:/js/packages/web':
+  '@brailletools/liblouis-env-web@0.1.3':
     dependencies:
       fflate: 0.8.3
 
-  '@brailletools/liblouis-env@https://codeload.github.com/brailletools/liblouis-env/tar.gz/325807700ce2dd598d6dc51bfd864cab6f62b21c#path:/js/packages/node':
+  '@brailletools/liblouis-env@0.1.3':
     dependencies:
       fflate: 0.8.3
 
