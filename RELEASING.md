@@ -16,27 +16,28 @@ version tag on a commit on `main`.
 
 CI and the deploy build exactly the versions pinned here, not your local checkouts:
 
-- **braille-bridge and liblouis-env-web** come from npm, pinned to an exact version in
-  `package.json`. Releasing one of them (pushing its tag) publishes it to npm; see that repo's
-  own `RELEASING.md`. Then, in a webeditor PR:
+- **braille-bridge, brailleocr-web and liblouis-env-web** come from npm, pinned to an exact
+  version in `package.json`. Releasing one of them (pushing its tag) publishes it to npm; see that
+  repo's own `RELEASING.md`. Then, in a webeditor PR:
 
   ```bash
   pnpm add @brailletools/braille-bridge@0.6.2 --save-exact
+  pnpm add @brailletools/brailleocr-web@0.3.3 --save-exact
   pnpm add -D @brailletools/liblouis-env-web@0.1.4 --save-exact
   ```
 
   This updates `package.json` and `pnpm-lock.yaml`; commit both.
 
-- **brailleocr and dataset** aren't on npm. CI clones the tags named in `brailleocr.version` and
-  `dataset.version`. Make sure **that repo's tag exists first** (a pin to a tag that hasn't been
-  pushed fails CI), then change the version file in a PR.
+- **The OCR models** come from a tag of [brailletools/dataset](https://github.com/brailletools/dataset),
+  named in `dataset.version` and downloaded by `scripts/fetch-models.mjs`. Make sure the tag
+  exists first, then change `dataset.version` in a PR.
 
-Weekly workflows open an issue when a pin is behind: `check-npm-releases.yml` compares
-`package.json` with npm, and `check-brailleocr-release.yml` compares `brailleocr.version` with
-brailleocr's tags. They never bump a pin for you, so you can test the new release first.
+A weekly workflow, `check-npm-releases.yml`, opens an issue when a `package.json` pin is behind
+npm's latest version. It never bumps a pin for you, so you can test the new release first.
 
-To test unreleased braille-bridge changes before releasing them, use
-`BRAILLE_BRIDGE_DIR=../braille-bridge pnpm dev` (see the README).
+To test unreleased braille-bridge or brailleocr changes before releasing them, use
+`BRAILLE_BRIDGE_DIR=../braille-bridge pnpm dev` or `BRAILLEOCR_DIR=../brailleocr pnpm dev` (see the
+README).
 
 ## Cutting a release
 

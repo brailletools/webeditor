@@ -1,6 +1,6 @@
 name: Check brailletools npm packages for new releases
 
-# braille-bridge and liblouis-env-web are pinned to exact versions in
+# braille-bridge, brailleocr-web and liblouis-env-web are pinned to exact versions in
 # package.json. This workflow only *detects* a newer release on npm and files
 # an issue - it deliberately does not open a PR that bumps the pin, since a
 # human should verify the new release before rolling it forward.
@@ -23,6 +23,8 @@ jobs:
         package:
           - name: '@brailletools/braille-bridge'
             repo: brailletools/braille-bridge
+          - name: '@brailletools/brailleocr-web'
+            repo: brailletools/brailleocr
           - name: '@brailletools/liblouis-env-web'
             repo: brailletools/liblouis-env
     steps:

@@ -12,8 +12,8 @@ importers:
         specifier: 0.6.1
         version: 0.6.1
       '@brailletools/brailleocr-web':
-        specifier: file:../brailleocr/js
-        version: file:../brailleocr/js
+        specifier: 0.3.2
+        version: 0.3.2(onnxruntime-web@1.27.0)
       latex.js:
         specifier: 0.12.6
         version: 0.12.6
@@ -128,8 +128,11 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@brailletools/brailleocr-web@file:../brailleocr/js':
-    resolution: {directory: ../brailleocr/js, type: directory}
+  '@brailletools/brailleocr-web@0.3.2':
+    resolution: {integrity: sha512-MbDBujQJYzF6gWScqFp4a+xA3gFFeWTU6MFr+01uxO0Chn+zkJi0y4qq/A+E5bWdGfi+RKBL9x70EiTXOS1e2g==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      onnxruntime-web: ^1.20.1
 
   '@brailletools/liblouis-env-web@0.1.3':
     resolution: {integrity: sha512-I/vAICZmzRaTJ+MxmLV2v3ZZ9HCAKuhRs9VAERW+HkJqfb4K2ODpOYugdDy7lQexbxsiJxuVpnAYUutV9ntghw==}
@@ -1932,7 +1935,7 @@ snapshots:
       '@brailletools/liblouis-env': 0.1.3
       pandoc-wasm: 1.1.0
 
-  '@brailletools/brailleocr-web@file:../brailleocr/js':
+  '@brailletools/brailleocr-web@0.3.2(onnxruntime-web@1.27.0)':
     dependencies:
       onnxruntime-web: 1.27.0
 

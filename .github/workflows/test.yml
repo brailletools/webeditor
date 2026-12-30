@@ -11,11 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Checkout brailleocr (pinned release, see brailleocr.version)
-        run: |
-          VERSION=$(cat brailleocr.version)
-          git clone --branch "$VERSION" --depth 1 https://github.com/brailletools/brailleocr.git "${{ github.workspace }}/../brailleocr"
-
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -40,11 +35,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Checkout brailleocr (pinned release, see brailleocr.version)
-        run: |
-          VERSION=$(cat brailleocr.version)
-          git clone --branch "$VERSION" --depth 1 https://github.com/brailletools/brailleocr.git "${{ github.workspace }}/../brailleocr"
-
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -66,11 +56,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Checkout brailleocr (pinned release, see brailleocr.version)
-        run: |
-          VERSION=$(cat brailleocr.version)
-          git clone --branch "$VERSION" --depth 1 https://github.com/brailletools/brailleocr.git "${{ github.workspace }}/../brailleocr"
 
       - uses: pnpm/action-setup@v4
         with:
