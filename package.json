@@ -52,7 +52,7 @@
 		]
 	},
 	"dependencies": {
-		"@brailletools/braille-bridge": "0.6.1",
+		"@brailletools/braille-bridge": "0.7.0",
 		"@brailletools/brailleocr-web": "0.3.2",
 		"latex.js": "0.12.6",
 		"onnxruntime-web": "^1.20.1"
